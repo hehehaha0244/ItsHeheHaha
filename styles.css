@@ -236,3 +236,10 @@ p { color: var(--muted); line-height: 1.55; }
   .screen-mode .option { min-height: 60px; padding: 12px; }
   .screen-mode .option .letter { height: 35px; width: 35px; }
 }
+
+/* Admin settings panel */
+#settings-form { display: grid; gap: 14px; }
+#settings-form input[type=\"color\"] { min-height: 46px; padding: 5px; cursor: pointer; }
+#settings-form input[type=\"checkbox\"] { width: auto; min-height: auto; margin-right: 8px; accent-color: var(--lime); }
+#settings-form label:has(input[type=\"checkbox\"]) { display: flex; align-items: center; gap: 6px; }
+@media (max-width: 560px) { #settings-form .form-actions { flex-direction: column; align-items: stretch; } }

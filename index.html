@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#101128" />
+  <meta name="description" content="LTPC Worship Team Trivia — a live, team-based quiz night." />
+  <title>LTPC Worship Team Trivia</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ambient ambient-one"></div>
+  <div class="ambient ambient-two"></div>
+  <main id="app" class="app-shell">
+    <div class="loading-card"><div class="loader"></div><p>Preparing the quiz stage…</p></div>
+  </main>
+  <script type="module" src="app.js?v=20261212a"></script>
+  <script>
+    window.setTimeout(() => {
+      const root = document.getElementById('app');
+      if (root && root.textContent.includes('Preparing the quiz stage')) {
+        root.innerHTML = '<section style="max-width:700px;margin:60px auto;padding:28px;border:1px solid #555;border-radius:16px;background:#171936;color:#fff;font:16px/1.6 Arial,sans-serif"><h2>Quiz app did not finish loading</h2><p>The browser did not complete the app script. Try opening this page in a private/incognito window. If it still happens, open the browser console with F12 → Console and send me a screenshot of the red error.</p><p><a style="color:#d5ff62" href="https://github.com/hehehaha0244/ItsHeheHaha">Open the project files on GitHub</a></p></section>';
+      }
+    }, 15000);
+  </script>
+</body>
+</html>
