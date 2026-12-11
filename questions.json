@@ -1,0 +1,123 @@
+{
+  "categories": [
+    {
+      "id": "bible",
+      "name": "Bible",
+      "timeLimit": 10,
+      "questions": [
+        {
+          "id": "bible-001",
+          "question": "Who built the ark before the great flood?",
+          "options": ["Moses", "Noah", "Abraham", "David"],
+          "answerIndex": 1,
+          "explanation": "Genesis 6–9 tells the account of Noah and the ark."
+        },
+        {
+          "id": "bible-002",
+          "question": "How many days and nights did Jesus fast in the wilderness?",
+          "options": ["7", "12", "40", "70"],
+          "answerIndex": 2,
+          "explanation": "Jesus fasted for forty days and forty nights (Matthew 4:2)."
+        },
+        {
+          "id": "bible-003",
+          "question": "Who was known for defeating Goliath?",
+          "options": ["Jonathan", "Saul", "David", "Samuel"],
+          "answerIndex": 2,
+          "explanation": "David defeated Goliath with a sling and a stone (1 Samuel 17)."
+        },
+        {
+          "id": "bible-004",
+          "question": "What was the first miracle of Jesus recorded in the Gospel of John?",
+          "options": ["Healing a blind man", "Walking on water", "Turning water into wine", "Feeding five thousand"],
+          "answerIndex": 2,
+          "explanation": "Jesus turned water into wine at a wedding in Cana (John 2:1–11)."
+        },
+        {
+          "id": "bible-005",
+          "question": "Who was swallowed by a great fish?",
+          "options": ["Jonah", "Job", "Jeremiah", "Elijah"],
+          "answerIndex": 0,
+          "explanation": "The book of Jonah describes Jonah being swallowed by a great fish."
+        }
+      ]
+    },
+    {
+      "id": "general",
+      "name": "General Knowledge",
+      "timeLimit": 10,
+      "questions": [
+        {
+          "id": "general-001",
+          "question": "What is the chemical symbol for gold?",
+          "options": ["Ag", "Au", "Gd", "Go"],
+          "answerIndex": 1,
+          "explanation": "Gold's chemical symbol is Au, from the Latin word aurum."
+        },
+        {
+          "id": "general-002",
+          "question": "Which planet is known as the Red Planet?",
+          "options": ["Venus", "Jupiter", "Mars", "Mercury"],
+          "answerIndex": 2,
+          "explanation": "Iron minerals on Mars' surface give it a reddish appearance."
+        },
+        {
+          "id": "general-003",
+          "question": "What is the largest ocean on Earth?",
+          "options": ["Atlantic Ocean", "Indian Ocean", "Arctic Ocean", "Pacific Ocean"],
+          "answerIndex": 3,
+          "explanation": "The Pacific Ocean is the largest and deepest ocean basin."
+        },
+        {
+          "id": "general-004",
+          "question": "How many sides does a hexagon have?",
+          "options": ["5", "6", "7", "8"],
+          "answerIndex": 1,
+          "explanation": "A hexagon is a six-sided polygon."
+        },
+        {
+          "id": "general-005",
+          "question": "What does CPU stand for in computing?",
+          "options": ["Central Processing Unit", "Computer Power Utility", "Core Program Upload", "Central Program User"],
+          "answerIndex": 0,
+          "explanation": "CPU stands for Central Processing Unit."
+        }
+      ]
+    },
+    {
+      "id": "jmpm",
+      "name": "History, General Knowledge & JMPM",
+      "timeLimit": 15,
+      "questions": [
+        {
+          "id": "jmpm-001",
+          "question": "In what year did the Philippines declare independence from Spain?",
+          "options": ["1896", "1898", "1901", "1946"],
+          "answerIndex": 1,
+          "explanation": "The Philippine Declaration of Independence was proclaimed on June 12, 1898."
+        },
+        {
+          "id": "jmpm-002",
+          "question": "Who is widely recognized as the first President of the Philippines?",
+          "options": ["Andres Bonifacio", "Manuel L. Quezon", "Emilio Aguinaldo", "Jose P. Laurel"],
+          "answerIndex": 2,
+          "explanation": "Emilio Aguinaldo became president of the First Philippine Republic."
+        },
+        {
+          "id": "jmpm-003",
+          "question": "Which ancient civilization built the pyramids at Giza?",
+          "options": ["Romans", "Ancient Egyptians", "Greeks", "Persians"],
+          "answerIndex": 1,
+          "explanation": "The pyramids at Giza were built in ancient Egypt."
+        },
+        {
+          "id": "jmpm-004",
+          "question": "Which book of the Bible is known for its collection of songs and prayers?",
+          "options": ["Psalms", "Leviticus", "Acts", "Revelation"],
+          "answerIndex": 0,
+          "explanation": "Psalms is a collection of poetic prayers, praises, and songs."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$pin": {
+        "meta": {
+          ".read": "auth != null",
+          ".write": "auth != null && ((!data.exists() && newData.child('hostUid').val() === auth.uid) || (data.exists() && data.child('hostUid').val() === auth.uid && newData.child('hostUid').val() === auth.uid))"
+        },
+        "teams": {
+          ".read": "auth != null",
+          ".write": "auth != null && root.child('rooms').child($pin).child('meta').child('hostUid').val() === auth.uid"
+        },
+        "activeQuestion": {
+          ".read": "auth != null",
+          ".write": "auth != null && root.child('rooms').child($pin).child('meta').child('hostUid').val() === auth.uid"
+        },
+        "scores": {
+          ".read": "auth != null",
+          ".write": "auth != null && root.child('rooms').child($pin).child('meta').child('hostUid').val() === auth.uid"
+        },
+        "players": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('rooms').child($pin).child('meta').exists()"
+          }
+        },
+        "answers": {
+          "$questionId": {
+            "$uid": {
+              ".read": "auth != null && (auth.uid === $uid || root.child('rooms').child($pin).child('meta').child('hostUid').val() === auth.uid)",
+              ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('rooms').child($pin).child('players').child($uid).exists() && root.child('rooms').child($pin).child('meta').child('phase').val() === 'question' && newData.child('choice').isNumber() && newData.child('choice').val() >= 0 && newData.child('choice').val() <= 3"
+            },
+            ".read": "auth != null && root.child('rooms').child($pin).child('meta').child('hostUid').val() === auth.uid"
+          }
+        }
+      }
+    }
+  }
+}
