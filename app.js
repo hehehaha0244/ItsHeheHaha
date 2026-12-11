@@ -1,4 +1,4 @@
-import { firebaseConfig } from './firebase-config.js';
+import { firebaseConfig } from './firebase-config.js?v=20261211b';
 let initializeApp, getAuth, onAuthStateChanged, signInAnonymously, getDatabase, ref, set, get, update, onValue;
 
 const appRoot = document.getElementById('app');
