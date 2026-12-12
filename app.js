@@ -22,7 +22,7 @@ const DEFAULT_SETTINGS = {
   siteTitle: 'LTPC WORSHIP TEAM TRIVIA',
   siteSubtitle: 'Developed by Hehe Haha (Joshua)',
   heroEyebrow: 'Howdy Mates! Welcome to our Year End Celebration Quiz',
-  heroDescription: 'Welcome Aboard. Lets Test your Minds.',
+  heroDescription: 'Lets Test your Minds.',
   accentColor: '#d5ff62',
   teamScoring: 'average',
   showFeatureCards: true
