@@ -243,3 +243,16 @@ p { color: var(--muted); line-height: 1.55; }
 #settings-form input[type=\"checkbox\"] { width: auto; min-height: auto; margin-right: 8px; accent-color: var(--lime); }
 #settings-form label:has(input[type=\"checkbox\"]) { display: flex; align-items: center; gap: 6px; }
 @media (max-width: 560px) { #settings-form .form-actions { flex-direction: column; align-items: stretch; } }
+
+
+/* Required team selfie avatars */
+.team-row-identity { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.team-avatar { width: 54px; height: 54px; flex: 0 0 54px; display: inline-grid; place-items: center; object-fit: cover; border-radius: 50%; border: 2px solid rgba(213,255,98,.48); background: rgba(255,255,255,.08); }
+.team-avatar-placeholder { font-size: 23px; }
+.team-rank-identity { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.team-rank-identity > div { min-width: 0; }
+.team-rank-identity .team-avatar { width: 44px; height: 44px; flex-basis: 44px; }
+.winner-card > .team-avatar { width: 82px; height: 82px; margin: 8px auto 12px; }
+.team-selfie-preview { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px; border: 1px solid var(--line); border-radius: 13px; background: rgba(255,255,255,.04); }
+.team-selfie-preview img { width: 92px; height: 92px; object-fit: cover; border-radius: 50%; border: 2px solid var(--lime); }
+.team-selfie-preview span { color: var(--muted); font-size: 11px; }
