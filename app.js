@@ -380,7 +380,7 @@ function renderQuestionCard(q, reveal) {
   const correct = Number.isInteger(q.correctIndex) ? q.correctIndex : null;
   return `<section class="panel question-card"><div class="rowline" style="display:flex;justify-content:space-between;align-items:center;gap:12px"><span class="pill">${esc(q.categoryName || activeCategory()?.name || 'Trivia')}</span><div class="timer" data-countdown>${q.timeLimit || 10}s</div></div>
     <div class="small muted" style="margin-top:10px">QUESTION ${Number(q.questionNumber || 1)} / ${Number(q.totalQuestions || 1)}</div><div class="question-text">${esc(q.question)}</div>
-    ${q.image ? `<img class="question-image" src="${esc(q.image)}" alt="Question image" />` : ''}
+    ${reveal && q.image ? `<img class="question-image answer-reveal-image" src="${esc(q.image)}" alt="Answer reveal image" />` : ''}
     <div class="option-grid">${q.options.map((option, index) => `<button class="option ${answer?.choice === index ? 'selected' : ''} ${reveal && correct === index ? 'correct' : ''} ${reveal && correct !== null && answer?.choice === index && correct !== index ? 'wrong' : ''}" ${!reveal ? 'disabled' : 'disabled'}><span class="letter">${LETTERS[index]}</span><span class="opt-text">${esc(option)}</span>${reveal && correct === index ? '<span>✓</span>' : ''}</button>`).join('')}</div>
     ${reveal && q.explanation ? `<div class="setup-note success-note" style="margin-top:16px">${esc(q.explanation)}</div>` : ''}
     ${!reveal && answer ? `<div class="setup-note success-note" style="margin-top:14px">Answer locked! Your team is counting on you. 🫡</div>` : ''}
@@ -585,7 +585,7 @@ function renderEditor() {
         <div>${list.map((item, index) => `<div class="question-row"><span class="pill">${index + 1}</span><div class="q-label">${esc(item.question)}<small>${item.image ? '🖼 Image attached' : 'Text question'} · Correct: ${LETTERS[item.answerIndex] || '?'}</small></div><button class="icon-btn" data-action="edit-question" data-qid="${esc(item.id)}">Edit</button><button class="icon-btn" data-action="delete-question" data-qid="${esc(item.id)}">✕</button></div>`).join('') || '<p class="small muted">No questions in this category yet. Add the first one.</p>'}</div>
       </section></div>
       <section class="panel" style="margin-top:14px" id="question-editor-form-wrap"><div class="panel-title"><div><div class="eyebrow">${editing ? 'Edit question' : 'New question'}</div><h3>${editing ? 'Update this question' : 'Create a question'}</h3><p>Images are compressed in your browser before being shared with players.</p></div><span class="pill">ABCD FORMAT</span></div>
-        <form id="question-form"><input type="hidden" name="id" value="${esc(editing?.id || '')}" /><input type="hidden" name="imageData" value="${esc(imageDataValue)}" />
+        <form id="question-form" novalidate><input type="hidden" name="id" value="${esc(editing?.id || '')}" /><input type="hidden" name="imageData" value="${esc(imageDataValue)}" />
           <div class="form-grid"><div class="field full"><label for="q-text">Question</label><textarea id="q-text" name="question" rows="2" placeholder="Type your question here…" required>${esc(q.question)}</textarea></div>
             ${q.options.map((option, index) => `<div class="field"><label for="q-opt-${index}">Option ${LETTERS[index]}</label><input id="q-opt-${index}" name="option${index}" value="${esc(option)}" required /></div>`).join('')}
             <div class="field"><label for="q-answer">Correct answer</label><select id="q-answer" name="answerIndex">${LETTERS.map((letter, index) => `<option value="${index}" ${q.answerIndex === index ? 'selected' : ''}>${letter}</option>`).join('')}</select></div>
@@ -594,7 +594,7 @@ function renderEditor() {
             <div class="field full"><label for="q-explanation">Explanation / fun fact (optional)</label><textarea id="q-explanation" name="explanation" rows="2" placeholder="Show this after the correct answer is revealed.">${esc(q.explanation)}</textarea></div>
           </div>
           ${questionImage ? `<div style="margin-top:12px"><img class="image-preview" src="${esc(questionImage)}" alt="Question preview" /><button class="icon-btn" type="button" data-action="remove-editor-image">Remove image</button></div>` : ''}
-          <div class="form-actions"><button class="btn secondary" type="button" data-action="clear-editor">Clear</button><button class="btn" type="submit">Save question</button></div>
+          <div class="form-actions"><button class="btn secondary" type="button" data-action="clear-editor">Clear</button><button class="btn" type="button" data-action="save-question">Save question</button></div>
         </form>
       </section>${renderFooter()}`;
 }
@@ -905,7 +905,6 @@ async function launchQuestion(questionIndex) {
     categoryName: category.name,
     question: source.question,
     options: source.options,
-    image: source.image || '',
     explanation: source.explanation || '',
     timeLimit: effectiveCategoryTime(category),
     questionNumber: questionIndex + 1,
@@ -967,7 +966,7 @@ async function revealQuestion() {
     }
   }
   await set(ref(db, `rooms/${state.roomPin}/scores`), nextScores);
-  await update(ref(db, `rooms/${state.roomPin}/activeQuestion`), { correctIndex, explanation: definition.explanation || '' });
+  await update(ref(db, `rooms/${state.roomPin}/activeQuestion`), { correctIndex, explanation: definition.explanation || '', image: definition.image || '' });
   await update(ref(db, `rooms/${state.roomPin}/meta`), { phase: 'reveal' });
   stopTimer();
   revealInProgress = false;
@@ -1039,7 +1038,7 @@ function clearEditor() {
   state.editorQuestionId = null; state.editorImage = ''; state.editorImageRemoved = false; renderEditor();
   document.getElementById('question-editor-form-wrap')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
-async function compressImage(file, maxWidth = 1400, quality = 0.78) {
+async function compressImage(file, maxWidth = 1100, quality = 0.68) {
   if (!file || !file.type.startsWith('image/')) throw new Error('Choose an image file.');
   let source;
   let width;
@@ -1076,26 +1075,29 @@ async function compressImage(file, maxWidth = 1400, quality = 0.78) {
 }
 function saveQuestion(form) {
   if (!isGlobalAdmin()) throw new Error('Only the authorized administrator can edit the shared question bank.');
+  if (!form) throw new Error('Question editor was not found. Reopen the editor and try again.');
   const data = new FormData(form);
   const category = categories().find(c => c.id === state.editorCategory);
   if (!category) throw new Error('Choose a category first.');
+  const questionText = String(data.get('question') || '').trim();
+  if (!questionText) throw new Error('Enter the question first.');
   const options = [0, 1, 2, 3].map(i => String(data.get(`option${i}`) || '').trim());
   if (options.some(o => !o)) throw new Error('Fill in all four options.');
+  const answerIndex = Number(data.get('answerIndex'));
+  if (!Number.isInteger(answerIndex) || answerIndex < 0 || answerIndex > 3) throw new Error('Choose the correct answer.');
   const id = String(data.get('id') || `q-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`);
   const imageUrl = String(data.get('imageUrl') || '').trim();
   const image = state.editorImage || (state.editorImageRemoved ? '' : String(data.get('imageData') || '')) || imageUrl;
-  const newQuestion = {
-    id,
-    question: String(data.get('question') || '').trim(),
-    options,
-    answerIndex: Number(data.get('answerIndex')),
-    explanation: String(data.get('explanation') || '').trim(),
-    ...(image ? { image } : {})
-  };
+  if (image.startsWith('data:') && image.length > 1400000) throw new Error('That image is too large. Choose a smaller photo.');
+  const newQuestion = { id, question: questionText, options, answerIndex, explanation: String(data.get('explanation') || '').trim(), ...(image ? { image } : {}) };
   const idx = category.questions.findIndex(q => q.id === id);
-  if (idx >= 0) category.questions[idx] = newQuestion;
-  else category.questions.push(newQuestion);
-  persistQuestions();
+  const previous = idx >= 0 ? category.questions[idx] : null;
+  if (idx >= 0) category.questions[idx] = newQuestion; else category.questions.push(newQuestion);
+  try { persistQuestions(); }
+  catch (error) {
+    if (idx >= 0) category.questions[idx] = previous; else category.questions = category.questions.filter(q => q.id !== id);
+    throw new Error('Could not save the question in this browser. Storage may be full; remove a large image or export a backup.');
+  }
   state.editorQuestionId = null; state.editorImage = ''; state.editorImageRemoved = false;
   renderEditor(); toast('Question saved. Export a backup when you finish editing.');
 }
@@ -1140,7 +1142,8 @@ appRoot.addEventListener('click', async event => {
   if (!actionNode) return;
   const action = actionNode.dataset.action;
   try {
-    if (action === 'home') { stopTimer(); unsubscribers.forEach(fn => fn()); unsubscribers = []; history.replaceState({}, '', location.pathname); state.roomPin = ''; state.mode = 'home'; render(); }
+    if (action === 'save-question') { saveQuestion(document.getElementById('question-form')); }
+    else if (action === 'home') { stopTimer(); unsubscribers.forEach(fn => fn()); unsubscribers = []; history.replaceState({}, '', location.pathname); state.roomPin = ''; state.mode = 'home'; render(); }
     else if (action === 'host-setup') setMode('host-setup');
     else if (action === 'settings') { settingsReturnMode = state.mode; state.mode = 'settings'; renderSettings(); }
     else if (action === 'settings-back') { state.mode = settingsReturnMode || 'home'; render(); }
