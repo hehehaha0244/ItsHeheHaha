@@ -654,24 +654,44 @@ async function saveSettings(form) {
 }
 
 async function loadQuestions() {
+  const cloudSnapshot = await get(ref(db, 'questionBank'));
+  if (cloudSnapshot.exists()) {
+    const cloudBank = cloudSnapshot.val();
+    if (!validateQuestionBank(cloudBank)) throw new Error('The shared Firebase question bank has an invalid format. Restore it from a valid JSON backup.');
+    localStorage.setItem('ltpcTriviaQuestionBank', JSON.stringify(cloudBank));
+    return cloudBank;
+  }
+  let initialBank = null;
   try {
     const saved = localStorage.getItem('ltpcTriviaQuestionBank');
     if (saved) {
       const parsed = JSON.parse(saved);
-      if (validateQuestionBank(parsed)) return parsed;
+      if (validateQuestionBank(parsed)) initialBank = parsed;
     }
   } catch (e) { console.warn('Saved question bank could not be read.', e); }
-  const response = await fetch('./questions.json', { cache: 'no-cache' });
-  if (!response.ok) throw new Error('Could not load questions.json');
-  const parsed = await response.json();
-  if (!validateQuestionBank(parsed)) throw new Error('questions.json does not have the expected format.');
-  return parsed;
+  if (!initialBank) {
+    const response = await fetch('./questions.json', { cache: 'no-cache' });
+    if (!response.ok) throw new Error('Could not load questions.json');
+    initialBank = await response.json();
+    if (!validateQuestionBank(initialBank)) throw new Error('questions.json does not have the expected format.');
+  }
+  localStorage.setItem('ltpcTriviaQuestionBank', JSON.stringify(initialBank));
+  if (isGlobalAdmin()) {
+    await set(ref(db, 'questionBank'), initialBank);
+    toast('Original question bank published to Firebase for all devices.');
+  }
+  return initialBank;
 }
 function validateQuestionBank(bank) {
   return Boolean(bank && Array.isArray(bank.categories) && bank.categories.length >= 1 && bank.categories.every(c => c.id && c.name && Number(c.timeLimit) > 0 && Array.isArray(c.questions) && c.questions.every(q => q.question && Array.isArray(q.options) && q.options.length === 4 && Number.isInteger(Number(q.answerIndex)) && Number(q.answerIndex) >= 0 && Number(q.answerIndex) <= 3)));
 }
+function isGlobalAdmin() { return currentUser?.uid === 'OEiLJO5HSCaEyqgLiBU4yPcNnhK2'; }
 function persistQuestions() {
   localStorage.setItem('ltpcTriviaQuestionBank', JSON.stringify(questions));
+  if (!isGlobalAdmin() || !db || !questions) return;
+  set(ref(db, 'questionBank'), questions)
+    .then(() => toast('Question bank saved to Firebase for all devices.'))
+    .catch(error => toast(`Cloud save failed: ${error.message}. Your browser backup is still saved.`));
 }
 function makePin() { return String(Math.floor(100000 + Math.random() * 900000)); }
 async function createRoom(form) {
@@ -932,6 +952,7 @@ async function compressImage(file, maxWidth = 1400, quality = 0.78) {
   return canvas.toDataURL('image/jpeg', quality);
 }
 function saveQuestion(form) {
+  if (!isGlobalAdmin()) throw new Error('Only the authorized administrator can edit the shared question bank.');
   const data = new FormData(form);
   const category = categories().find(c => c.id === state.editorCategory);
   if (!category) throw new Error('Choose a category first.');
@@ -956,6 +977,7 @@ function saveQuestion(form) {
   renderEditor(); toast('Question saved. Export a backup when you finish editing.');
 }
 async function importQuestionFile(file) {
+  if (!isGlobalAdmin()) throw new Error('Only the authorized administrator can import the shared question bank.');
   const parsed = JSON.parse(await file.text());
   if (!validateQuestionBank(parsed)) throw new Error('That JSON does not match the category and four-option question-bank format.');
   questions = parsed;
@@ -964,6 +986,7 @@ async function importQuestionFile(file) {
   renderEditor(); toast('Question bank imported successfully.');
 }
 function resetQuestionBank() {
+  if (!isGlobalAdmin()) return toast('Only the authorized administrator can restore the shared question bank.');
   if (!confirm('Restore the original sample questions? Your current browser copy will be replaced.')) return;
   localStorage.removeItem('ltpcTriviaQuestionBank');
   fetch('./questions.json', { cache: 'no-cache' }).then(r => r.json()).then(bank => {
@@ -1030,6 +1053,7 @@ appRoot.addEventListener('click', async event => {
     else if (action === 'new-question') { state.editorQuestionId = null; state.editorImage = ''; state.editorImageRemoved = false; renderEditor(); document.getElementById('question-editor-form-wrap')?.scrollIntoView({ behavior: 'smooth' }); }
     else if (action === 'edit-question') { state.editorQuestionId = actionNode.dataset.qid; const cat = categories().find(c => c.id === state.editorCategory); const originalImage = cat?.questions.find(q => q.id === state.editorQuestionId)?.image || ''; state.editorImage = originalImage.startsWith('data:') ? originalImage : ''; state.editorImageRemoved = false; renderEditor(); document.getElementById('question-editor-form-wrap')?.scrollIntoView({ behavior: 'smooth' }); }
     else if (action === 'delete-question') {
+      if (!isGlobalAdmin()) throw new Error('Only the authorized administrator can delete questions.');
       if (confirm('Delete this question?')) { const cat = categories().find(c => c.id === state.editorCategory); cat.questions = cat.questions.filter(q => q.id !== actionNode.dataset.qid); persistQuestions(); renderEditor(); toast('Question deleted.'); }
     }
     else if (action === 'export-questions') exportQuestions();
@@ -1111,6 +1135,14 @@ async function init() {
     });
     currentUser = restoredUser || (await signInAnonymously(auth)).user;
     questions = await loadQuestions();
+    onValue(ref(db, 'questionBank'), snapshot => {
+      if (!snapshot.exists()) return;
+      const sharedBank = snapshot.val();
+      if (!validateQuestionBank(sharedBank)) { console.error('Shared Firebase question bank has an invalid format.'); return; }
+      questions = sharedBank;
+      localStorage.setItem('ltpcTriviaQuestionBank', JSON.stringify(sharedBank));
+      if (state.mode !== 'editor') render();
+    }, error => console.error('Could not listen for shared question bank updates:', error));
     const params = new URLSearchParams(location.search);
     const screenPin = params.get('screen');
     const hostPin = params.get('host');
