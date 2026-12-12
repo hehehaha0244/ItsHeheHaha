@@ -142,6 +142,8 @@ let state = {
   editorQuestionId: null,
   editorImage: '',
   editorImageRemoved: false,
+  editorRevealImage: '',
+  editorRevealImageRemoved: false,
   error: ''
 };
 
@@ -380,9 +382,9 @@ function renderQuestionCard(q, reveal) {
   const correct = Number.isInteger(q.correctIndex) ? q.correctIndex : null;
   return `<section class="panel question-card"><div class="rowline" style="display:flex;justify-content:space-between;align-items:center;gap:12px"><span class="pill">${esc(q.categoryName || activeCategory()?.name || 'Trivia')}</span><div class="timer" data-countdown>${q.timeLimit || 10}s</div></div>
     <div class="small muted" style="margin-top:10px">QUESTION ${Number(q.questionNumber || 1)} / ${Number(q.totalQuestions || 1)}</div><div class="question-text">${esc(q.question)}</div>
-    ${reveal && q.image ? `<img class="question-image answer-reveal-image" src="${esc(q.image)}" alt="Answer reveal image" />` : ''}
+    ${q.image ? `<img class="question-image" src="${esc(q.image)}" alt="Silhouette clue image" />` : ''}
     <div class="option-grid">${q.options.map((option, index) => `<button class="option ${answer?.choice === index ? 'selected' : ''} ${reveal && correct === index ? 'correct' : ''} ${reveal && correct !== null && answer?.choice === index && correct !== index ? 'wrong' : ''}" ${!reveal ? 'disabled' : 'disabled'}><span class="letter">${LETTERS[index]}</span><span class="opt-text">${esc(option)}</span>${reveal && correct === index ? '<span>✓</span>' : ''}</button>`).join('')}</div>
-    ${reveal && q.explanation ? `<div class="setup-note success-note" style="margin-top:16px">${esc(q.explanation)}</div>` : ''}
+    ${reveal && (q.explanation || q.revealImage) ? `<div class="setup-note success-note answer-explanation" style="margin-top:16px">${q.explanation ? `<div>${esc(q.explanation)}</div>` : ''}${q.revealImage ? `<img class="question-image answer-reveal-image" src="${esc(q.revealImage)}" alt="True identity photo" />` : ''}</div>` : ''}
     ${!reveal && answer ? `<div class="setup-note success-note" style="margin-top:14px">Answer locked! Your team is counting on you. 🫡</div>` : ''}
   </section>`;
 }
@@ -576,6 +578,8 @@ function renderEditor() {
   const q = editing || { question: '', options: ['', '', '', ''], answerIndex: 0, explanation: '', image: '' };
   const questionImage = state.editorImage || (!state.editorImageRemoved ? (q.image || '') : '');
   const imageDataValue = state.editorImage || (!state.editorImageRemoved && q.image?.startsWith('data:') ? q.image : '');
+  const revealImage = state.editorRevealImage || (!state.editorRevealImageRemoved ? (q.revealImage || '') : '');
+  const revealImageDataValue = state.editorRevealImage || (!state.editorRevealImageRemoved && q.revealImage?.startsWith('data:') ? q.revealImage : '');
   const list = cat?.questions || [];
   appRoot.innerHTML = `${renderTopbar('<button class="btn ghost small-btn" data-action="host">← Host console</button>')}
     <div class="page-head"><div><div class="eyebrow">Host tools</div><h2>Question Bank</h2><p>Write your own questions, add a picture for Guess Who, and keep the correct answer private until reveal.</p></div><span class="pill">✏️ EDITOR</span></div>
@@ -589,11 +593,14 @@ function renderEditor() {
           <div class="form-grid"><div class="field full"><label for="q-text">Question</label><textarea id="q-text" name="question" rows="2" placeholder="Type your question here…" required>${esc(q.question)}</textarea></div>
             ${q.options.map((option, index) => `<div class="field"><label for="q-opt-${index}">Option ${LETTERS[index]}</label><input id="q-opt-${index}" name="option${index}" value="${esc(option)}" required /></div>`).join('')}
             <div class="field"><label for="q-answer">Correct answer</label><select id="q-answer" name="answerIndex">${LETTERS.map((letter, index) => `<option value="${index}" ${q.answerIndex === index ? 'selected' : ''}>${letter}</option>`).join('')}</select></div>
-            <div class="field"><label for="q-image-url">Image URL (optional)</label><input id="q-image-url" name="imageUrl" value="${esc(questionImage && !questionImage.startsWith('data:') ? questionImage : '')}" placeholder="https://…" /></div>
-            <div class="field"><label for="q-image-file">Or upload a photo</label><input id="q-image-file" name="imageFile" type="file" accept="image/*" /><p class="form-help">Useful for Guess Who, identify-the-person, places, objects, and picture clues.</p></div>
-            <div class="field full"><label for="q-explanation">Explanation / fun fact (optional)</label><textarea id="q-explanation" name="explanation" rows="2" placeholder="Show this after the correct answer is revealed.">${esc(q.explanation)}</textarea></div>
+            <div class="field"><label for="q-image-url">Silhouette / clue image URL (optional)</label><input id="q-image-url" name="imageUrl" value="${esc(questionImage && !questionImage.startsWith('data:') ? questionImage : '')}" placeholder="https://…" /></div>
+            <div class="field"><label for="q-image-file">Upload silhouette / clue photo</label><input id="q-image-file" name="imageFile" type="file" accept="image/*" /><p class="form-help">Shown to everyone while teams are guessing. Use a silhouette or obscured clue image.</p></div>
+            <div class="field full"><label for="q-explanation">Explanation / fun fact (optional)</label><textarea id="q-explanation" name="explanation" rows="2" placeholder="Add the person's name, background, or fun fact.">${esc(q.explanation)}</textarea></div>
+            <input type="hidden" name="revealImageData" value="${esc(revealImageDataValue)}" />
+            <div class="field full"><label for="q-reveal-image-file">True photo (shown only after the answer is revealed)</label><input id="q-reveal-image-file" name="revealImageFile" type="file" accept="image/*" /><p class="form-help">Upload the actual photo here. It will appear to everyone together with the explanation / fun fact after guessing ends.</p></div>
           </div>
-          ${questionImage ? `<div style="margin-top:12px"><img class="image-preview" src="${esc(questionImage)}" alt="Question preview" /><button class="icon-btn" type="button" data-action="remove-editor-image">Remove image</button></div>` : ''}
+          ${questionImage ? `<div class="editor-image-preview"><img class="image-preview question-image-preview" src="${esc(questionImage)}" alt="Silhouette preview" /><button class="icon-btn" type="button" data-action="remove-editor-image">Remove silhouette</button></div>` : ''}
+          ${revealImage ? `<div class="editor-image-preview"><img class="image-preview reveal-image-preview" src="${esc(revealImage)}" alt="True photo preview" /><button class="icon-btn" type="button" data-action="remove-editor-reveal-image">Remove true photo</button></div>` : ''}
           <div class="form-actions"><button class="btn secondary" type="button" data-action="clear-editor">Clear</button><button class="btn" type="button" data-action="save-question">Save question</button></div>
         </form>
       </section>${renderFooter()}`;
@@ -911,6 +918,7 @@ async function launchQuestion(questionIndex) {
     totalQuestions: category.questions.length
   };
   const now = Date.now();
+  q.image = source.image || '';
   await set(ref(db, `rooms/${state.roomPin}/activeQuestion`), q);
   await update(ref(db, `rooms/${state.roomPin}/meta`), { phase: 'question', questionIndex, questionStartedAt: now, deadlineAt: now + q.timeLimit * 1000 });
   timerRevealTriggered = false;
@@ -966,7 +974,7 @@ async function revealQuestion() {
     }
   }
   await set(ref(db, `rooms/${state.roomPin}/scores`), nextScores);
-  await update(ref(db, `rooms/${state.roomPin}/activeQuestion`), { correctIndex, explanation: definition.explanation || '', image: definition.image || '' });
+  await update(ref(db, `rooms/${state.roomPin}/activeQuestion`), { correctIndex, explanation: definition.explanation || '', revealImage: definition.revealImage || '' });
   await update(ref(db, `rooms/${state.roomPin}/meta`), { phase: 'reveal' });
   stopTimer();
   revealInProgress = false;
@@ -1035,7 +1043,7 @@ function exportQuestions() {
   URL.revokeObjectURL(url);
 }
 function clearEditor() {
-  state.editorQuestionId = null; state.editorImage = ''; state.editorImageRemoved = false; renderEditor();
+  state.editorQuestionId = null; state.editorImage = ''; state.editorImageRemoved = false; state.editorRevealImage = ''; state.editorRevealImageRemoved = false; renderEditor();
   document.getElementById('question-editor-form-wrap')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 async function compressImage(file, maxWidth = 1100, quality = 0.68) {
@@ -1088,8 +1096,10 @@ function saveQuestion(form) {
   const id = String(data.get('id') || `q-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`);
   const imageUrl = String(data.get('imageUrl') || '').trim();
   const image = state.editorImage || (state.editorImageRemoved ? '' : String(data.get('imageData') || '')) || imageUrl;
-  if (image.startsWith('data:') && image.length > 1400000) throw new Error('That image is too large. Choose a smaller photo.');
-  const newQuestion = { id, question: questionText, options, answerIndex, explanation: String(data.get('explanation') || '').trim(), ...(image ? { image } : {}) };
+  const revealImage = state.editorRevealImage || (state.editorRevealImageRemoved ? '' : String(data.get('revealImageData') || ''));
+  if (image.startsWith('data:') && image.length > 1400000) throw new Error('The silhouette image is too large. Choose a smaller photo.');
+  if (revealImage.startsWith('data:') && revealImage.length > 1400000) throw new Error('The true photo is too large. Choose a smaller photo.');
+  const newQuestion = { id, question: questionText, options, answerIndex, explanation: String(data.get('explanation') || '').trim(), ...(image ? { image } : {}), ...(revealImage ? { revealImage } : {}) };
   const idx = category.questions.findIndex(q => q.id === id);
   const previous = idx >= 0 ? category.questions[idx] : null;
   if (idx >= 0) category.questions[idx] = newQuestion; else category.questions.push(newQuestion);
@@ -1098,7 +1108,7 @@ function saveQuestion(form) {
     if (idx >= 0) category.questions[idx] = previous; else category.questions = category.questions.filter(q => q.id !== id);
     throw new Error('Could not save the question in this browser. Storage may be full; remove a large image or export a backup.');
   }
-  state.editorQuestionId = null; state.editorImage = ''; state.editorImageRemoved = false;
+  state.editorQuestionId = null; state.editorImage = ''; state.editorImageRemoved = false; state.editorRevealImage = ''; state.editorRevealImageRemoved = false;
   renderEditor(); toast('Question saved. Export a backup when you finish editing.');
 }
 async function importQuestionFile(file) {
@@ -1107,7 +1117,7 @@ async function importQuestionFile(file) {
   if (!validateQuestionBank(parsed)) throw new Error('That JSON does not match the category and four-option question-bank format.');
   questions = parsed;
   persistQuestions();
-  state.editorCategory = parsed.categories[0].id; state.editorQuestionId = null; state.editorImage = ''; state.editorImageRemoved = false;
+  state.editorCategory = parsed.categories[0].id; state.editorQuestionId = null; state.editorImage = ''; state.editorImageRemoved = false; state.editorRevealImage = ''; state.editorRevealImageRemoved = false;
   renderEditor(); toast('Question bank imported successfully.');
 }
 function resetQuestionBank() {
@@ -1116,7 +1126,7 @@ function resetQuestionBank() {
   localStorage.removeItem('ltpcTriviaQuestionBank');
   fetch('./questions.json', { cache: 'no-cache' }).then(r => r.json()).then(bank => {
     if (!validateQuestionBank(bank)) throw new Error('Sample question file is invalid.');
-    questions = bank; persistQuestions(); state.editorCategory = bank.categories[0].id; state.editorQuestionId = null; state.editorImage = ''; state.editorImageRemoved = false; renderEditor(); toast('Sample questions restored.');
+    questions = bank; persistQuestions(); state.editorCategory = bank.categories[0].id; state.editorQuestionId = null; state.editorImage = ''; state.editorImageRemoved = false; state.editorRevealImage = ''; state.editorRevealImageRemoved = false; renderEditor(); toast('Sample questions restored.');
   }).catch(err => toast(err.message));
 }
 function showError(message) {
@@ -1163,7 +1173,7 @@ appRoot.addEventListener('click', async event => {
     else if (action === 'show-join') { state.roomPin = ''; setMode('join'); }
     else if (action === 'retry-config') location.reload();
     else if (action === 'host') setMode('host');
-    else if (action === 'editor') { state.mode = 'editor'; state.editorCategory = categories()[0]?.id || 'bible'; state.editorQuestionId = null; state.editorImage = ''; state.editorImageRemoved = false; renderEditor(); }
+    else if (action === 'editor') { state.mode = 'editor'; state.editorCategory = categories()[0]?.id || 'bible'; state.editorQuestionId = null; state.editorImage = ''; state.editorImageRemoved = false; state.editorRevealImage = ''; state.editorRevealImageRemoved = false; renderEditor(); }
     else if (action === 'start-game') await startGame();
     else if (action === 'begin-category') await beginCategory();
     else if (action === 'reveal-now') await revealQuestion();
@@ -1177,9 +1187,9 @@ appRoot.addEventListener('click', async event => {
       await loadTeamsForJoin(pin); toast('Teams loaded. Pick your group.');
     }
     else if (action === 'answer') await submitAnswer(Number(actionNode.dataset.choice));
-    else if (action === 'editor-category') { state.editorCategory = actionNode.dataset.category; state.editorQuestionId = null; state.editorImage = ''; state.editorImageRemoved = false; renderEditor(); }
-    else if (action === 'new-question') { state.editorQuestionId = null; state.editorImage = ''; state.editorImageRemoved = false; renderEditor(); document.getElementById('question-editor-form-wrap')?.scrollIntoView({ behavior: 'smooth' }); }
-    else if (action === 'edit-question') { state.editorQuestionId = actionNode.dataset.qid; const cat = categories().find(c => c.id === state.editorCategory); const originalImage = cat?.questions.find(q => q.id === state.editorQuestionId)?.image || ''; state.editorImage = originalImage.startsWith('data:') ? originalImage : ''; state.editorImageRemoved = false; renderEditor(); document.getElementById('question-editor-form-wrap')?.scrollIntoView({ behavior: 'smooth' }); }
+    else if (action === 'editor-category') { state.editorCategory = actionNode.dataset.category; state.editorQuestionId = null; state.editorImage = ''; state.editorImageRemoved = false; state.editorRevealImage = ''; state.editorRevealImageRemoved = false; renderEditor(); }
+    else if (action === 'new-question') { state.editorQuestionId = null; state.editorImage = ''; state.editorImageRemoved = false; state.editorRevealImage = ''; state.editorRevealImageRemoved = false; renderEditor(); document.getElementById('question-editor-form-wrap')?.scrollIntoView({ behavior: 'smooth' }); }
+    else if (action === 'edit-question') { state.editorQuestionId = actionNode.dataset.qid; const cat = categories().find(c => c.id === state.editorCategory); const original = cat?.questions.find(q => q.id === state.editorQuestionId) || {}; const originalImage = original.image || ''; const originalRevealImage = original.revealImage || ''; state.editorImage = originalImage.startsWith('data:') ? originalImage : ''; state.editorImageRemoved = false; state.editorRevealImage = originalRevealImage.startsWith('data:') ? originalRevealImage : ''; state.editorRevealImageRemoved = false; renderEditor(); document.getElementById('question-editor-form-wrap')?.scrollIntoView({ behavior: 'smooth' }); }
     else if (action === 'delete-question') {
       if (!isGlobalAdmin()) throw new Error('Only the authorized administrator can delete questions.');
       if (confirm('Delete this question?')) { const cat = categories().find(c => c.id === state.editorCategory); cat.questions = cat.questions.filter(q => q.id !== actionNode.dataset.qid); persistQuestions(); renderEditor(); toast('Question deleted.'); }
@@ -1188,7 +1198,8 @@ appRoot.addEventListener('click', async event => {
     else if (action === 'import-questions') document.getElementById('import-file')?.click();
     else if (action === 'reset-questions') resetQuestionBank();
     else if (action === 'clear-editor') clearEditor();
-    else if (action === 'remove-editor-image') { state.editorImage = ''; state.editorImageRemoved = true; const hidden = document.querySelector('[name="imageData"]'); if (hidden) hidden.value = ''; const url = document.getElementById('q-image-url'); if (url) url.value = ''; actionNode.closest('div')?.remove(); toast('Image removed from this question draft.'); }
+    else if (action === 'remove-editor-image') { state.editorImage = ''; state.editorImageRemoved = true; const hidden = document.querySelector('[name="imageData"]'); if (hidden) hidden.value = ''; const url = document.getElementById('q-image-url'); if (url) url.value = ''; actionNode.closest('.editor-image-preview')?.remove(); toast('Silhouette removed from this question draft.'); }
+    else if (action === 'remove-editor-reveal-image') { state.editorRevealImage = ''; state.editorRevealImageRemoved = true; const hidden = document.querySelector('[name="revealImageData"]'); if (hidden) hidden.value = ''; actionNode.closest('.editor-image-preview')?.remove(); toast('True photo removed from this question draft.'); }
   } catch (error) { toast(error.message || 'Action failed.'); }
 });
 appRoot.addEventListener('input', event => {
@@ -1236,27 +1247,32 @@ appRoot.addEventListener('change', async event => {
     try { await loadTeamsForJoin(event.target.value.trim()); toast('Teams loaded.'); }
     catch (error) { const select = document.getElementById('player-team'); if (select) select.innerHTML = '<option value="">Could not load teams</option>'; toast(error.message); }
   }
-  if (event.target.id === 'q-image-file' && event.target.files?.[0]) {
+  if ((event.target.id === 'q-image-file' || event.target.id === 'q-reveal-image-file') && event.target.files?.[0]) {
+    const isReveal = event.target.id === 'q-reveal-image-file';
     try {
-      state.editorImage = await compressImage(event.target.files[0]);
-      const hidden = document.querySelector('[name="imageData"]'); if (hidden) hidden.value = state.editorImage;
-      state.editorImageRemoved = false;
-      const form = document.getElementById('question-form');
-      if (form) {
-        const hidden = form.querySelector('[name="imageData"]');
-        if (hidden) hidden.value = state.editorImage;
-        let preview = form.querySelector('.image-preview');
-        if (!preview) {
-          const wrap = document.createElement('div');
-          wrap.style.marginTop = '12px';
-          wrap.innerHTML = '<img class="image-preview" alt="Question preview"><button class="icon-btn" type="button" data-action="remove-editor-image">Remove image</button>';
-          form.querySelector('.form-grid')?.after(wrap);
-          preview = wrap.querySelector('.image-preview');
-        }
-        if (preview) preview.src = state.editorImage;
+      const photo = await compressImage(event.target.files[0], 1000, 0.65);
+      if (isReveal) {
+        state.editorRevealImage = photo; state.editorRevealImageRemoved = false;
+      } else {
+        state.editorImage = photo; state.editorImageRemoved = false;
       }
-      toast('Image added and compressed.');
-    } catch (error) { toast(error.message); }
+      const form = document.getElementById('question-form');
+      const hidden = form?.querySelector(isReveal ? '[name="revealImageData"]' : '[name="imageData"]');
+      if (hidden) hidden.value = photo;
+      const previewClass = isReveal ? '.reveal-image-preview' : '.question-image-preview';
+      let preview = form?.querySelector(previewClass);
+      if (!preview && form) {
+        const wrap = document.createElement('div');
+        wrap.className = 'editor-image-preview';
+        wrap.innerHTML = isReveal
+          ? '<img class="image-preview reveal-image-preview" alt="True photo preview"><button class="icon-btn" type="button" data-action="remove-editor-reveal-image">Remove true photo</button>'
+          : '<img class="image-preview question-image-preview" alt="Silhouette preview"><button class="icon-btn" type="button" data-action="remove-editor-image">Remove silhouette</button>';
+        form.querySelector('.form-grid')?.after(wrap);
+        preview = wrap.querySelector('img');
+      }
+      if (preview) { preview.src = photo; preview.classList.add(isReveal ? 'reveal-image-preview' : 'question-image-preview'); }
+      toast(isReveal ? 'True photo compressed and ready for the reveal.' : 'Silhouette compressed and ready for the guessing round.');
+    } catch (error) { event.target.value = ''; toast(error.message || 'Could not prepare that photo.'); }
   }
   if (event.target.id === 'import-file' && event.target.files?.[0]) {
     try { await importQuestionFile(event.target.files[0]); }
