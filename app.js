@@ -514,6 +514,7 @@ function renderSettings() {
           <div class="field"><label for="settings-accent">Accent color</label><input id="settings-accent" name="accentColor" type="color" value="${esc(settings.accentColor)}" /></div>
           <div class="field"><label for="settings-scoring">Default team scoring</label><select id="settings-scoring" name="teamScoring"><option value="average" ${selectedScoring === 'average' ? 'selected' : ''}>Average points per member</option><option value="total" ${selectedScoring === 'total' ? 'selected' : ''}>Total team points</option></select></div>
           <div class="field full"><label><input type="checkbox" name="showFeatureCards" ${settings.showFeatureCards ? 'checked' : ''} /> Show category feature cards on the home screen</label></div>
+        </div>
         <div class="panel-title" style="margin:18px 0 10px"><div><h3>Icon appearance</h3><p>Choose icons for the logo, home actions, and navigation from the built-in collection.</p></div></div>
         <div class="form-grid">
           <div class="field"><label for="icon-logo">Website logo</label><select id="icon-logo" name="iconLogo">${iconSelectOptions(settings.icons?.logo || DEFAULT_ICON_SETTINGS.logo)}</select></div>
@@ -522,7 +523,6 @@ function renderSettings() {
           <div class="field"><label for="icon-join">Join with PIN</label><select id="icon-join" name="iconJoin">${iconSelectOptions(settings.icons?.join || DEFAULT_ICON_SETTINGS.join)}</select></div>
           <div class="field"><label for="icon-settings">Settings button</label><select id="icon-settings" name="iconSettings">${iconSelectOptions(settings.icons?.settings || DEFAULT_ICON_SETTINGS.settings)}</select></div>
           <div class="field"><label for="icon-back">Back navigation</label><select id="icon-back" name="iconBack">${iconSelectOptions(settings.icons?.back || DEFAULT_ICON_SETTINGS.back)}</select></div>
-        </div>
         </div>
       </section>
       <section class="panel"><div class="panel-title"><div><h3>Category cards & rounds</h3><p>Customize each category's name, icon, home-screen description, and default timer for every device.</p></div></div><div style="display:grid;gap:12px">${categoryFields || '<p class="small muted">Load the question bank to configure categories.</p>'}</div></section>
