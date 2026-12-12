@@ -19,6 +19,20 @@ let timerRevealTriggered = false;
 let revealInProgress = false;
 let unsubscribers = [];
 let questions = null;
+const ICON_CHOICES = [
+ ['✦','Sparkle'],['📖','Bible / Book'],['🧠','Brain'],['⏳','Hourglass'],['🧩','Puzzle'],
+ ['🎤','Microphone'],['🎮','Game controller'],['🏆','Trophy'],['🎯','Target'],['⚡','Lightning'],
+ ['🌟','Star'],['✨','Sparkles'],['🔥','Fire'],['❤️','Heart'],['🙏','Prayer'],
+ ['✝️','Cross'],['🕊️','Dove'],['🎵','Music'],['🎸','Guitar'],['🎹','Piano'],
+ ['📱','Phone'],['🔑','Key'],['🚪','Door'],['👥','People'],['🏠','Home'],
+ ['⚙️','Settings'],['🛠️','Tools'],['🔧','Wrench'],['📋','Clipboard'],['📝','Memo'],
+ ['⬅️','Back arrow'],['➡️','Next arrow'],['▶️','Play'],['⏸️','Pause'],['🔔','Bell'],
+ ['💡','Idea'],['🌍','Globe'],['📚','Books'],['💬','Chat'],['🎉','Celebration']
+];
+const DEFAULT_ICON_SETTINGS = { logo:'✦', host:'🎤', join:'🔑', settings:'⚙️', back:'⬅️', orbit:'✦' };
+function iconSelectOptions(selected) {
+ return ICON_CHOICES.map(([value,label]) => '<option value="'+esc(value)+'" '+(selected===value?'selected':'')+'>'+esc(value)+' '+esc(label)+'</option>').join('');
+}
 const DEFAULT_SETTINGS = {
   siteTitle: 'LTPC WORSHIP TEAM TRIVIA',
   siteSubtitle: 'Developed by Hehe Haha (Joshua)',
@@ -33,13 +47,13 @@ const DEFAULT_CATEGORY_PRESENTATION = {
   general: { icon: '🧠', description: 'No time for a conference. Use your cocote.' },
   jmpm: { icon: '⏳', description: "Must Know!." }
 };
-let settings = { ...DEFAULT_SETTINGS };
+let settings = { ...DEFAULT_SETTINGS, icons: { ...DEFAULT_ICON_SETTINGS } };
 let settingsReturnMode = 'home';
 function loadSettings() {
   try {
     const saved = JSON.parse(localStorage.getItem('ltpcTriviaSettings') || '{}');
-    settings = { ...DEFAULT_SETTINGS, ...(saved && typeof saved === 'object' ? saved : {}) };
-  } catch { settings = { ...DEFAULT_SETTINGS }; }
+    settings = { ...DEFAULT_SETTINGS, ...(saved && typeof saved === 'object' ? saved : {}), icons: { ...DEFAULT_ICON_SETTINGS, ...(saved?.icons || {}) } };
+  } catch { settings = { ...DEFAULT_SETTINGS, icons: { ...DEFAULT_ICON_SETTINGS } }; }
   applyAppearanceSettings();
 }
 function buildGlobalSettings() {
@@ -56,7 +70,7 @@ function buildGlobalSettings() {
 function applyGlobalSettings(data) {
   if (!data || typeof data !== 'object') return;
   if (data.settings && typeof data.settings === 'object') {
-    settings = { ...DEFAULT_SETTINGS, ...data.settings };
+    settings = { ...DEFAULT_SETTINGS, ...data.settings, icons: { ...DEFAULT_ICON_SETTINGS, ...(data.settings.icons || {}) } };
     saveLocalSettings();
   }
   if (data.categories && typeof data.categories === 'object') {
@@ -174,7 +188,7 @@ function hostUrl(pin = state.roomPin) {
 }
 function renderTopbar(right = '') {
   return `<header class="topbar">
-    <div class="brand"><div class="brand-mark">✦</div><div><div class="brand-title">${esc(settings.siteTitle || DEFAULT_SETTINGS.siteTitle)}</div><div class="brand-sub">${esc(settings.siteSubtitle || DEFAULT_SETTINGS.siteSubtitle)}</div></div></div>
+    <div class="brand"><div class="brand-mark">${esc(settings.icons?.logo || DEFAULT_ICON_SETTINGS.logo)}</div><div><div class="brand-title">${esc(settings.siteTitle || DEFAULT_SETTINGS.siteTitle)}</div><div class="brand-sub">${esc(settings.siteSubtitle || DEFAULT_SETTINGS.siteSubtitle)}</div></div></div>
     <div class="top-actions">${right}</div>
   </header>`;
 }
@@ -214,19 +228,19 @@ function render() {
 
 function renderHome() {
   appRoot.className = 'app-shell';
-  appRoot.innerHTML = `${renderTopbar('<span class="pill">LIVE MULTIPLAYER</span><button class="btn ghost small-btn" data-action="settings">⚙ Settings</button>')}
+  appRoot.innerHTML = `${renderTopbar('<span class="pill">LIVE MULTIPLAYER</span><button class="btn ghost small-btn" data-action="settings">${esc(settings.icons?.settings || DEFAULT_ICON_SETTINGS.settings)} Settings</button>')}
     <section class="hero">
       <div class="hero-copy">
         <div class="eyebrow">${esc(settings.heroEyebrow || DEFAULT_SETTINGS.heroEyebrow)}</div>
         <h1>Think fast.<br><span class="accent">Play together.</span></h1>
         <p class="lead">${esc(settings.heroDescription || DEFAULT_SETTINGS.heroDescription)}</p>
         <div class="button-row">
-          <button class="btn" data-action="host-setup">🎤 Host a game</button>
-          <button class="btn secondary" data-action="show-join">Join with PIN</button>
+          <button class="btn" data-action="host-setup">${esc(settings.icons?.host || DEFAULT_ICON_SETTINGS.host)} Host a game</button>
+          <button class="btn secondary" data-action="show-join">${esc(settings.icons?.join || DEFAULT_ICON_SETTINGS.join)} Join with PIN</button>
         </div>
         ${settings.showFeatureCards ? `<div class="cards-3">${categories().map(cat => { const fallback = DEFAULT_CATEGORY_PRESENTATION[cat.id] || { icon: '🧩', description: '' }; return `<div class="feature-card"><div class="feature-icon">${esc(cat.icon ?? fallback.icon)}</div><div><b>${esc(cat.name)}</b><span>${esc(cat.description ?? fallback.description)}</span></div></div>`; }).join('')}</div>` : ''}
       </div>
-      <div class="hero-visual"><div class="orbit"><div class="orbit-core">✦</div><div class="float-chip chip-a"><b>10s</b>Quick rounds</div><div class="float-chip chip-b"><b>ABCD</b>Choose wisely</div><div class="float-chip chip-c"><b>TEAM UP</b>Win together</div></div></div>
+      <div class="hero-visual"><div class="orbit"><div class="orbit-core">${esc(settings.icons?.orbit || DEFAULT_ICON_SETTINGS.orbit)}</div><div class="float-chip chip-a"><b>10s</b>Quick rounds</div><div class="float-chip chip-b"><b>ABCD</b>Choose wisely</div><div class="float-chip chip-c"><b>TEAM UP</b>Win together</div></div></div>
     </section>
     <section class="panel" id="join-panel" style="max-width:610px;margin-left:auto;margin-right:auto">
       <div class="panel-title"><div><div class="eyebrow">Already in the room?</div><h3>Enter your game PIN</h3><p>Join on your phone, choose your team, and get ready.</p></div><span class="pill">📱 PLAYER MODE</span></div>
@@ -487,8 +501,8 @@ function renderSettings() {
   const roomSettings = currentMeta().settings || {};
   const limits = roomSettings.categoryTimeLimits || {};
   const selectedScoring = isHost ? (currentMeta().teamScoring || settings.teamScoring) : settings.teamScoring;
-  const categoryFields = categories().map(cat => { const fallback = DEFAULT_CATEGORY_PRESENTATION[cat.id] || { icon: '🧩', description: '' }; return `<section class="panel" style="padding:14px"><h3 style="margin:0 0 12px">${esc(cat.name)}</h3><div class="form-grid"><div class="field"><label for="category-icon-${esc(cat.id)}">Icon / emoji</label><input id="category-icon-${esc(cat.id)}" name="category-icon-${esc(cat.id)}" maxlength="12" value="${esc(cat.icon ?? fallback.icon)}" /></div><div class="field"><label for="category-name-${esc(cat.id)}">Category name</label><input id="category-name-${esc(cat.id)}" name="category-name-${esc(cat.id)}" maxlength="70" value="${esc(cat.name)}" required /></div><div class="field full"><label for="category-description-${esc(cat.id)}">Home card description</label><textarea id="category-description-${esc(cat.id)}" name="category-description-${esc(cat.id)}" rows="2" maxlength="180">${esc(cat.description ?? fallback.description)}</textarea></div><div class="field"><label for="time-${esc(cat.id)}">Timer (seconds)</label><input id="time-${esc(cat.id)}" name="time-${esc(cat.id)}" type="number" min="3" max="180" step="1" value="${Number(limits[cat.id] || cat.timeLimit || 10)}" required /></div></div></section>`; }).join('');
-  appRoot.innerHTML = `${renderTopbar('<button class="btn ghost small-btn" data-action="settings-back">← Back</button>')}
+  const categoryFields = categories().map(cat => { const fallback = DEFAULT_CATEGORY_PRESENTATION[cat.id] || { icon: '🧩', description: '' }; return `<section class="panel" style="padding:14px"><h3 style="margin:0 0 12px">${esc(cat.name)}</h3><div class="form-grid"><div class="field"><label for="category-icon-${esc(cat.id)}">Category icon</label><select id="category-icon-${esc(cat.id)}" name="category-icon-${esc(cat.id)}">${iconSelectOptions(cat.icon ?? fallback.icon)}</select></div><div class="field"><label for="category-name-${esc(cat.id)}">Category name</label><input id="category-name-${esc(cat.id)}" name="category-name-${esc(cat.id)}" maxlength="70" value="${esc(cat.name)}" required /></div><div class="field full"><label for="category-description-${esc(cat.id)}">Home card description</label><textarea id="category-description-${esc(cat.id)}" name="category-description-${esc(cat.id)}" rows="2" maxlength="180">${esc(cat.description ?? fallback.description)}</textarea></div><div class="field"><label for="time-${esc(cat.id)}">Timer (seconds)</label><input id="time-${esc(cat.id)}" name="time-${esc(cat.id)}" type="number" min="3" max="180" step="1" value="${Number(limits[cat.id] || cat.timeLimit || 10)}" required /></div></div></section>`; }).join('');
+  appRoot.innerHTML = `${renderTopbar('<button class="btn ghost small-btn" data-action="settings-back">${esc(settings.icons?.back || DEFAULT_ICON_SETTINGS.back)} Back</button>')}
     <div class="page-head"><div><div class="eyebrow">Admin controls</div><h2>Website & game settings</h2><p>Customize the home screen, category cards, and round timers. Global changes are saved to Firebase and synced to every device.</p></div><span class="pill">${isAdmin ? '🌐 GLOBAL ADMIN' : '⚙ SETTINGS'}</span></div>
     <form id="settings-form">
       <section class="panel"><div class="panel-title"><div><h3>Home screen</h3><p>Website appearance and text shared across all devices.</p></div></div>
@@ -500,6 +514,15 @@ function renderSettings() {
           <div class="field"><label for="settings-accent">Accent color</label><input id="settings-accent" name="accentColor" type="color" value="${esc(settings.accentColor)}" /></div>
           <div class="field"><label for="settings-scoring">Default team scoring</label><select id="settings-scoring" name="teamScoring"><option value="average" ${selectedScoring === 'average' ? 'selected' : ''}>Average points per member</option><option value="total" ${selectedScoring === 'total' ? 'selected' : ''}>Total team points</option></select></div>
           <div class="field full"><label><input type="checkbox" name="showFeatureCards" ${settings.showFeatureCards ? 'checked' : ''} /> Show category feature cards on the home screen</label></div>
+        <div class="panel-title" style="margin:18px 0 10px"><div><h3>Icon appearance</h3><p>Choose icons for the logo, home actions, and navigation from the built-in collection.</p></div></div>
+        <div class="form-grid">
+          <div class="field"><label for="icon-logo">Website logo</label><select id="icon-logo" name="iconLogo">${iconSelectOptions(settings.icons?.logo || DEFAULT_ICON_SETTINGS.logo)}</select></div>
+          <div class="field"><label for="icon-orbit">Hero center icon</label><select id="icon-orbit" name="iconOrbit">${iconSelectOptions(settings.icons?.orbit || DEFAULT_ICON_SETTINGS.orbit)}</select></div>
+          <div class="field"><label for="icon-host">Host a Game</label><select id="icon-host" name="iconHost">${iconSelectOptions(settings.icons?.host || DEFAULT_ICON_SETTINGS.host)}</select></div>
+          <div class="field"><label for="icon-join">Join with PIN</label><select id="icon-join" name="iconJoin">${iconSelectOptions(settings.icons?.join || DEFAULT_ICON_SETTINGS.join)}</select></div>
+          <div class="field"><label for="icon-settings">Settings button</label><select id="icon-settings" name="iconSettings">${iconSelectOptions(settings.icons?.settings || DEFAULT_ICON_SETTINGS.settings)}</select></div>
+          <div class="field"><label for="icon-back">Back navigation</label><select id="icon-back" name="iconBack">${iconSelectOptions(settings.icons?.back || DEFAULT_ICON_SETTINGS.back)}</select></div>
+        </div>
         </div>
       </section>
       <section class="panel"><div class="panel-title"><div><h3>Category cards & rounds</h3><p>Customize each category's name, icon, home-screen description, and default timer for every device.</p></div></div><div style="display:grid;gap:12px">${categoryFields || '<p class="small muted">Load the question bank to configure categories.</p>'}</div></section>
@@ -672,7 +695,15 @@ async function saveSettings(form) {
     heroDescription: String(data.get('heroDescription') || '').trim(),
     accentColor: String(data.get('accentColor') || DEFAULT_SETTINGS.accentColor),
     teamScoring: String(data.get('teamScoring') || 'average'),
-    showFeatureCards: data.get('showFeatureCards') === 'on'
+    showFeatureCards: data.get('showFeatureCards') === 'on',
+    icons: {
+      logo: String(data.get('iconLogo') || DEFAULT_ICON_SETTINGS.logo),
+      orbit: String(data.get('iconOrbit') || DEFAULT_ICON_SETTINGS.orbit),
+      host: String(data.get('iconHost') || DEFAULT_ICON_SETTINGS.host),
+      join: String(data.get('iconJoin') || DEFAULT_ICON_SETTINGS.join),
+      settings: String(data.get('iconSettings') || DEFAULT_ICON_SETTINGS.settings),
+      back: String(data.get('iconBack') || DEFAULT_ICON_SETTINGS.back)
+    }
   };
   const categoryTimeLimits = {};
   for (const cat of categories()) {
@@ -1074,7 +1105,7 @@ appRoot.addEventListener('click', async event => {
     else if (action === 'reset-settings') {
       if (!isGlobalAdmin()) throw new Error('Only the authorized administrator can restore global defaults.');
       if (confirm('Restore the original website and game defaults for every device?')) {
-        settings = { ...DEFAULT_SETTINGS };
+        settings = { ...DEFAULT_SETTINGS, icons: { ...DEFAULT_ICON_SETTINGS } };
         categories().forEach(cat => { const fallback = DEFAULT_CATEGORY_PRESENTATION[cat.id] || { icon: '🧩', description: '' }; cat.name = ({ bible: 'Bible', general: 'General Knowledge', jmpm: 'History, General Knowledge & JMPM' }[cat.id] || cat.name); cat.icon = fallback.icon; cat.description = fallback.description; cat.timeLimit = ({ bible: 10, general: 10, jmpm: 15 }[cat.id] || 10); });
         saveLocalSettings();
         localStorage.setItem('ltpcTriviaQuestionBank', JSON.stringify(questions));
