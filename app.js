@@ -20,17 +20,17 @@ let unsubscribers = [];
 let questions = null;
 const DEFAULT_SETTINGS = {
   siteTitle: 'LTPC WORSHIP TEAM TRIVIA',
-  siteSubtitle: 'Faith • Fellowship • Friendly competition',
-  heroEyebrow: 'The friendly battle of brains & Bible knowledge',
-  heroDescription: 'Three categories, one room full of teammates, and a big screen that reveals where the crowd is leaning. Bring your best answers — and your best sportsmanship.',
+  siteSubtitle: 'Developed by Hehe Haha (Joshua)',
+  heroEyebrow: 'Howdy Mates! Welcome to our Year End Celebration Quiz',
+  heroDescription: 'Welcome Aboard. Lets Test your Minds.',
   accentColor: '#d5ff62',
   teamScoring: 'average',
   showFeatureCards: true
 };
 const DEFAULT_CATEGORY_PRESENTATION = {
-  bible: { icon: '📖', description: '10 seconds per question. Trust what you know.' },
-  general: { icon: '🧠', description: '10 seconds. No time for a committee meeting.' },
-  jmpm: { icon: '⏳', description: "15 seconds. Add your church's inside knowledge." }
+  bible: { icon: '📖', description: 'Timed. Trust what you know.' },
+  general: { icon: '🧠', description: 'No time for a conference. Use your cocote.' },
+  jmpm: { icon: '⏳', description: "Must Know!." }
 };
 let settings = { ...DEFAULT_SETTINGS };
 let settingsReturnMode = 'home';
