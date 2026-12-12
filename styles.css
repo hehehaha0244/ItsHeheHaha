@@ -118,7 +118,8 @@ p { color: var(--muted); line-height: 1.55; }
 .quiz-layout { display: grid; grid-template-columns: minmax(0,1fr) 300px; gap: 16px; }
 .question-card { padding: clamp(18px,3vw,30px); }
 .question-text { font: 700 clamp(24px, 4vw, 41px)/1.1 'Space Grotesk'; margin: 12px 0 20px; letter-spacing: -.9px; }
-.question-image { max-height: 330px; width: 100%; object-fit: contain; border-radius: 15px; background: rgba(0,0,0,.25); margin: 3px 0 16px; }
+.question-image { max-height: min(55vh, 520px); width: 100%; object-fit: contain; border-radius: 15px; background: rgba(0,0,0,.25); margin: 3px 0 16px; }
+.answer-reveal-image { display: block; margin: 18px auto; max-width: 100%; object-fit: contain; }
 .option-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
 .option { display: flex; align-items: center; gap: 12px; min-height: 74px; text-align: left; border-radius: 15px; border: 1px solid var(--line); background: rgba(255,255,255,.055); color: var(--ink); padding: 13px; font-weight: 700; transition: .15s ease; }
 .option:hover:not(:disabled) { transform: translateY(-2px); background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.25); }
