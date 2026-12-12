@@ -30,6 +30,7 @@ const ICON_CHOICES = [
  ['💡','Idea'],['🌍','Globe'],['📚','Books'],['💬','Chat'],['🎉','Celebration']
 ];
 const DEFAULT_ICON_SETTINGS = { logo:'✦', host:'🎤', join:'🔑', settings:'⚙️', back:'⬅️', orbit:'✦' };
+const DEFAULT_BACKGROUND_SETTINGS = { imageData:'', scope:'all', overlay:58 };
 function iconSelectOptions(selected) {
  return ICON_CHOICES.map(([value,label]) => '<option value="'+esc(value)+'" '+(selected===value?'selected':'')+'>'+esc(value)+' '+esc(label)+'</option>').join('');
 }
@@ -47,13 +48,13 @@ const DEFAULT_CATEGORY_PRESENTATION = {
   general: { icon: '🧠', description: 'No time for a conference. Use your cocote.' },
   jmpm: { icon: '⏳', description: "Must Know!." }
 };
-let settings = { ...DEFAULT_SETTINGS, icons: { ...DEFAULT_ICON_SETTINGS } };
+let settings = { ...DEFAULT_SETTINGS, icons: { ...DEFAULT_ICON_SETTINGS }, background: { ...DEFAULT_BACKGROUND_SETTINGS } };
 let settingsReturnMode = 'home';
 function loadSettings() {
   try {
     const saved = JSON.parse(localStorage.getItem('ltpcTriviaSettings') || '{}');
-    settings = { ...DEFAULT_SETTINGS, ...(saved && typeof saved === 'object' ? saved : {}), icons: { ...DEFAULT_ICON_SETTINGS, ...(saved?.icons || {}) } };
-  } catch { settings = { ...DEFAULT_SETTINGS, icons: { ...DEFAULT_ICON_SETTINGS } }; }
+    settings = { ...DEFAULT_SETTINGS, ...(saved && typeof saved === 'object' ? saved : {}), icons: { ...DEFAULT_ICON_SETTINGS, ...(saved?.icons || {}) }, background: { ...DEFAULT_BACKGROUND_SETTINGS, ...(saved?.background || {}) } };
+  } catch { settings = { ...DEFAULT_SETTINGS, icons: { ...DEFAULT_ICON_SETTINGS }, background: { ...DEFAULT_BACKGROUND_SETTINGS } }; }
   applyAppearanceSettings();
 }
 function buildGlobalSettings() {
@@ -70,7 +71,7 @@ function buildGlobalSettings() {
 function applyGlobalSettings(data) {
   if (!data || typeof data !== 'object') return;
   if (data.settings && typeof data.settings === 'object') {
-    settings = { ...DEFAULT_SETTINGS, ...data.settings, icons: { ...DEFAULT_ICON_SETTINGS, ...(data.settings.icons || {}) } };
+    settings = { ...DEFAULT_SETTINGS, ...data.settings, icons: { ...DEFAULT_ICON_SETTINGS, ...(data.settings.icons || {}) }, background: { ...DEFAULT_BACKGROUND_SETTINGS, ...(data.settings.background || {}) } };
     saveLocalSettings();
   }
   if (data.categories && typeof data.categories === 'object') {
@@ -105,6 +106,26 @@ function saveLocalSettings() {
 }
 function applyAppearanceSettings() {
   document.documentElement.style.setProperty('--lime', settings.accentColor || DEFAULT_SETTINGS.accentColor);
+  applyBackgroundAppearance();
+}
+function applyBackgroundAppearance() {
+  if (!document.body) return;
+  const background = settings.background || DEFAULT_BACKGROUND_SETTINGS;
+  const scope = background.scope || 'all';
+  const isGameMode = ['host', 'player', 'screen'].includes(state?.mode);
+  const shouldShow = Boolean(background.imageData) && (scope === 'all' || (scope === 'home' && state?.mode === 'home') || (scope === 'game' && isGameMode));
+  if (!shouldShow) {
+    document.body.style.backgroundImage = '';
+    document.body.style.backgroundSize = '';
+    document.body.style.backgroundPosition = '';
+    document.body.style.backgroundAttachment = '';
+    return;
+  }
+  const darkness = Math.max(0, Math.min(85, Number(background.overlay ?? 58))) / 100;
+  document.body.style.backgroundImage = 'linear-gradient(rgba(16,17,40,' + darkness + '), rgba(16,17,40,' + darkness + ')), url("' + background.imageData + '")';
+  document.body.style.backgroundSize = 'cover';
+  document.body.style.backgroundPosition = 'center';
+  document.body.style.backgroundAttachment = 'fixed';
 }
 function effectiveCategoryTime(category) {
   const saved = currentMeta().settings?.categoryTimeLimits?.[category?.id];
@@ -224,6 +245,7 @@ function render() {
     case 'error': showError(state.error || 'The room could not be opened.'); break;
     default: renderHome();
   }
+  applyBackgroundAppearance();
 }
 
 function renderHome() {
@@ -525,6 +547,21 @@ function renderSettings() {
           <div class="field"><label for="icon-back">Back navigation</label><select id="icon-back" name="iconBack">${iconSelectOptions(settings.icons?.back || DEFAULT_ICON_SETTINGS.back)}</select></div>
         </div>
       </section>
+      <section class="panel">
+        <div class="panel-title"><div><h3>Custom photo background</h3><p>Upload one compressed photo and choose where it appears. The photo is synchronized through Firebase with your global settings.</p></div></div>
+        <div class="form-grid">
+          <div class="field full"><label for="background-photo">Choose background photo (JPG, PNG, or WebP)</label><input id="background-photo" type="file" accept="image/jpeg,image/png,image/webp" ${isAdmin ? '' : 'disabled'} /><input type="hidden" name="backgroundImageData" value="${esc(settings.background?.imageData || '')}" /></div>
+          <div class="field"><label for="background-scope">Display background on</label><select id="background-scope" name="backgroundScope" ${isAdmin ? '' : 'disabled'}>
+            <option value="all" ${(settings.background?.scope || 'all') === 'all' ? 'selected' : ''}>All pages</option>
+            <option value="home" ${settings.background?.scope === 'home' ? 'selected' : ''}>Home screen only</option>
+            <option value="game" ${settings.background?.scope === 'game' ? 'selected' : ''}>Game and projector screens</option>
+          </select></div>
+          <div class="field"><label for="background-overlay">Dark overlay: <span id="background-overlay-value">${Number(settings.background?.overlay ?? 58)}%</span></label><input id="background-overlay" name="backgroundOverlay" type="range" min="0" max="85" step="5" value="${Number(settings.background?.overlay ?? 58)}" ${isAdmin ? '' : 'disabled'} /></div>
+          <div class="field full"><div id="background-preview" style="min-height:130px;border:1px solid var(--line);border-radius:14px;background:#17182d center/cover no-repeat;display:grid;place-items:center;color:white;text-shadow:0 1px 5px #000;padding:18px;background-image:${settings.background?.imageData ? 'url(&quot;' + esc(settings.background.imageData) + '&quot;)' : 'none'}">${settings.background?.imageData ? '<span>Current background preview</span>' : '<span>No custom background selected — the original design is active.</span>'}</div></div>
+          <div class="field full"><label><input type="checkbox" name="removeBackground" ${isAdmin ? '' : 'disabled'} /> Remove custom background and restore the original design</label></div>
+        </div>
+        <p class="small muted" style="margin-top:10px">Free-tier friendly: images are resized and compressed in your browser. Keep the final image below 450 KB for reliable syncing. The background remains optional.</p>
+      </section>
       <section class="panel"><div class="panel-title"><div><h3>Category cards & rounds</h3><p>Customize each category's name, icon, home-screen description, and default timer for every device.</p></div></div><div style="display:grid;gap:12px">${categoryFields || '<p class="small muted">Load the question bank to configure categories.</p>'}</div></section>
       <div class="form-actions">${isAdmin ? '<button class="btn secondary" type="button" data-action="reset-settings">Restore original defaults</button><button class="btn" type="submit">Save global settings</button>' : '<span class="small muted">Global settings are read-only on this device. Contact the website administrator to request changes.</span>'}</div>
       ${isAdmin ? '<p class="small muted" style="margin-top:12px">Administrator access confirmed. Saving publishes website settings and category configuration to Firebase for every visitor.</p>' : '<p class="small muted" style="margin-top:12px">You can view current settings, but only the authorized administrator can change shared website settings.</p>'}
@@ -703,6 +740,11 @@ async function saveSettings(form) {
       join: String(data.get('iconJoin') || DEFAULT_ICON_SETTINGS.join),
       settings: String(data.get('iconSettings') || DEFAULT_ICON_SETTINGS.settings),
       back: String(data.get('iconBack') || DEFAULT_ICON_SETTINGS.back)
+    },
+    background: {
+      imageData: data.get('removeBackground') === 'on' ? '' : String(data.get('backgroundImageData') || ''),
+      scope: String(data.get('backgroundScope') || 'all'),
+      overlay: Math.max(0, Math.min(85, Number(data.get('backgroundOverlay') ?? 58)))
     }
   };
   const categoryTimeLimits = {};
@@ -1105,7 +1147,7 @@ appRoot.addEventListener('click', async event => {
     else if (action === 'reset-settings') {
       if (!isGlobalAdmin()) throw new Error('Only the authorized administrator can restore global defaults.');
       if (confirm('Restore the original website and game defaults for every device?')) {
-        settings = { ...DEFAULT_SETTINGS, icons: { ...DEFAULT_ICON_SETTINGS } };
+        settings = { ...DEFAULT_SETTINGS, icons: { ...DEFAULT_ICON_SETTINGS }, background: { ...DEFAULT_BACKGROUND_SETTINGS } };
         categories().forEach(cat => { const fallback = DEFAULT_CATEGORY_PRESENTATION[cat.id] || { icon: '🧩', description: '' }; cat.name = ({ bible: 'Bible', general: 'General Knowledge', jmpm: 'History, General Knowledge & JMPM' }[cat.id] || cat.name); cat.icon = fallback.icon; cat.description = fallback.description; cat.timeLimit = ({ bible: 10, general: 10, jmpm: 15 }[cat.id] || 10); });
         saveLocalSettings();
         localStorage.setItem('ltpcTriviaQuestionBank', JSON.stringify(questions));
@@ -1146,7 +1188,31 @@ appRoot.addEventListener('click', async event => {
     else if (action === 'remove-editor-image') { state.editorImage = ''; state.editorImageRemoved = true; const hidden = document.querySelector('[name="imageData"]'); if (hidden) hidden.value = ''; const url = document.getElementById('q-image-url'); if (url) url.value = ''; actionNode.closest('div')?.remove(); toast('Image removed from this question draft.'); }
   } catch (error) { toast(error.message || 'Action failed.'); }
 });
+appRoot.addEventListener('input', event => {
+  if (event.target.id === 'background-overlay') {
+    const value = document.getElementById('background-overlay-value');
+    if (value) value.textContent = event.target.value + '%';
+  }
+});
 appRoot.addEventListener('change', async event => {
+  if (event.target.id === 'background-photo' && event.target.files?.[0]) {
+    try {
+      const photo = await compressImage(event.target.files[0], 1200, 0.56);
+      if (photo.length > 450000) throw new Error('That photo is still too large after compression. Please choose a smaller image.');
+      const hidden = document.querySelector('[name="backgroundImageData"]');
+      const preview = document.getElementById('background-preview');
+      if (!hidden || !preview) throw new Error('The background preview could not be prepared. Reopen Settings and try again.');
+      hidden.value = photo;
+      preview.style.backgroundImage = 'linear-gradient(rgba(16,17,40,.35), rgba(16,17,40,.35)), url("' + photo + '")';
+      preview.textContent = 'New background preview — save global settings to publish it.';
+      const remove = document.querySelector('[name="removeBackground"]');
+      if (remove) remove.checked = false;
+      toast('Background photo compressed and ready. Save global settings to publish it.');
+    } catch (error) {
+      event.target.value = '';
+      toast(error.message || 'Could not prepare the background photo.');
+    }
+  }
   if (event.target.id === 'team-selfie-file' && event.target.files?.[0]) {
     try {
       const photo = await compressImage(event.target.files[0], 520, 0.68);
