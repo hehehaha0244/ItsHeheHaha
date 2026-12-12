@@ -229,6 +229,7 @@ function renderJoin() {
       <div class="field full"><label for="player-pin">Game PIN</label><input id="player-pin" name="pin" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" value="${esc(pinFromUrl)}" required /></div>
       <div class="field full"><label for="player-name">Your name / nickname</label><input id="player-name" name="name" maxlength="24" placeholder="What should the big screen call you?" required /></div>
       <div class="field full"><label for="player-team">Choose your group</label><select id="player-team" name="teamId" required><option value="">Enter your PIN first, then load teams</option></select><p class="form-help">Your group competes together. Your own points also count on the individual leaderboard.</p></div>
+      <div class="field full"><label for="team-selfie-file">Required team selfie</label><input id="team-selfie-file" type="file" accept="image/*" capture="user" required /><p class="form-help">Take one group selfie using this phone. You can retake it before joining. The photo will become your team's avatar.</p><input id="team-photo-data" name="teamPhotoData" type="hidden" value="" /><div id="team-selfie-preview" aria-live="polite"></div></div>
       <div class="form-actions field full"><button class="btn secondary" type="button" data-action="load-teams">Load teams</button><button class="btn" type="submit">Join game →</button></div>
     </form></div>${renderFooter()}`;
   if (pinFromUrl) loadTeamsForJoin(pinFromUrl).catch(() => {});
@@ -241,12 +242,22 @@ function renderPlayerChips(players = state.room.players) {
   if (!entries.length) return `<p class="small muted">No players yet. The room is waiting for its first brave contestants.</p>`;
   return `<div class="player-list">${entries.map(([uid, p]) => `<div class="player-chip"><span>🙂 ${esc(p.displayName || 'Player')}</span><small>${esc(state.room.teams?.[p.teamId]?.name || 'No team')}</small></div>`).join('')}</div>`;
 }
+function getTeamPhoto(teamId) {
+  const player = Object.values(state.room.players || {}).find(p => p.teamId === teamId && typeof p.teamPhoto === 'string' && p.teamPhoto.startsWith('data:image/'));
+  return player?.teamPhoto || '';
+}
+function renderTeamAvatar(teamId, teamName = 'Team') {
+  const photo = getTeamPhoto(teamId);
+  return photo
+    ? `<img class="team-avatar" src="${esc(photo)}" alt="${esc(teamName)} team selfie">`
+    : '<span class="team-avatar team-avatar-placeholder" aria-label="No team selfie yet">👥</span>';
+}
 function renderTeamCards() {
   const players = state.room.players || {};
   const teams = state.room.teams || {};
   return `<div class="team-list">${Object.entries(teams).map(([id, team], index) => {
     const members = Object.values(players).filter(p => p.teamId === id);
-    return `<div class="team-row"><div><b><span class="team-dot" style="background:${TEAM_COLORS[index % TEAM_COLORS.length]}"></span>${esc(team.name)}</b><div class="team-members">${members.map(p => esc(p.displayName)).join(' · ') || 'Waiting for members'}</div></div><span class="pill">${members.length} ${members.length === 1 ? 'player' : 'players'}</span></div>`;
+    return `<div class="team-row"><div class="team-row-identity">${renderTeamAvatar(id, team.name)}<div><b><span class="team-dot" style="background:${TEAM_COLORS[index % TEAM_COLORS.length]}"></span>${esc(team.name)}</b><div class="team-members">${members.map(p => esc(p.displayName)).join(' · ') || 'Waiting for members'}</div></div></div><span class="pill">${members.length} ${members.length === 1 ? 'player' : 'players'}</span></div>`;
   }).join('')}</div>`;
 }
 function renderHost() {
@@ -346,7 +357,7 @@ function teamStandings(categoryId = null) {
 function renderStandings(teams, categoryId = null) {
   const teamRows = teamStandings(categoryId);
   const players = individualStandings(categoryId);
-  return `<div class="leaderboard-grid"><section class="panel"><div class="eyebrow">Group leaderboard</div><h3>Team standings</h3><div class="standings">${teamRows.length ? teamRows.map((item, index) => `<div class="rank-row"><div class="rank-num">${index === 0 ? '🏆' : `#${index + 1}`}</div><div class="rank-name"><b>${esc(item.team.name)}</b><small>${item.members} members · ${item.correctCount} correct answers</small></div><div class="rank-score">${Math.round(item.points).toLocaleString()}</div><div class="rank-time">${Number.isFinite(item.avgMs) ? fmtTime(item.avgMs) : '—'} avg</div></div>`).join('') : '<p class="small muted">No teams have scored yet.</p>'}</div><p class="tiny muted" style="margin:12px 0 0">${currentMeta().teamScoring === 'total' ? 'Team total points' : 'Average points per member'} · Faster correct answers break ties.</p></section>
+  return `<div class="leaderboard-grid"><section class="panel"><div class="eyebrow">Group leaderboard</div><h3>Team standings</h3><div class="standings">${teamRows.length ? teamRows.map((item, index) => `<div class="rank-row"><div class="rank-num">${index === 0 ? '🏆' : `#${index + 1}`}</div><div class="rank-name"><div class="team-rank-identity">${renderTeamAvatar(item.teamId, item.team.name)}<div><b>${esc(item.team.name)}</b><small>${item.members} members · ${item.correctCount} correct answers</small></div></div></div><div class="rank-score">${Math.round(item.points).toLocaleString()}</div><div class="rank-time">${Number.isFinite(item.avgMs) ? fmtTime(item.avgMs) : '—'} avg</div></div>`).join('') : '<p class="small muted">No teams have scored yet.</p>'}</div><p class="tiny muted" style="margin:12px 0 0">${currentMeta().teamScoring === 'total' ? 'Team total points' : 'Average points per member'} · Faster correct answers break ties.</p></section>
     <section class="panel"><div class="eyebrow">Player leaderboard</div><h3>Individual standings</h3><div class="standings">${players.length ? players.map((item, index) => `<div class="rank-row"><div class="rank-num">${index === 0 ? '🥇' : `#${index + 1}`}</div><div class="rank-name"><b>${esc(item.player.displayName)}</b><small>${esc(state.room.teams?.[item.player.teamId]?.name || 'No team')}</small></div><div class="rank-score">${Math.round(item.points).toLocaleString()}</div><div class="rank-time">${Number.isFinite(item.avgMs) ? fmtTime(item.avgMs) : '—'} avg</div></div>`).join('') : '<p class="small muted">No players yet.</p>'}</div><p class="tiny muted" style="margin:12px 0 0">Ranked by points, then average correct-answer time.</p></section></div>`;
 }
 function renderRoundSummary(categoryId, screen) {
@@ -354,14 +365,14 @@ function renderRoundSummary(categoryId, screen) {
   const winner = teamRank[0];
   const category = categories().find(c => c.id === categoryId);
   return `<div class="page-head"><div><div class="eyebrow">Round ${Number(currentMeta().categoryIndex || 0) + 1} complete</div><h2>${esc(category?.name || 'Round results')}</h2><p>Every correct answer helped. Faster answers gave the team a little extra boost.</p></div><span class="pill">ROUND RESULTS</span></div>
-    ${winner ? `<div class="winner-card"><div class="crown">🏆</div><div class="eyebrow">Round winner</div><h3>${esc(winner.team.name)}</h3><p>${Math.round(winner.points).toLocaleString()} ${currentMeta().teamScoring === 'total' ? 'team points' : 'average points per member'} · ${winner.correctCount} correct answers</p></div>` : ''}
+    ${winner ? `<div class="winner-card"><div class="crown">🏆</div>${renderTeamAvatar(winner.teamId, winner.team.name)}<div class="eyebrow">Round winner</div><h3>${esc(winner.team.name)}</h3><p>${Math.round(winner.points).toLocaleString()} ${currentMeta().teamScoring === 'total' ? 'team points' : 'average points per member'} · ${winner.correctCount} correct answers</p></div>` : ''}
     ${renderStandings(true, categoryId)}`;
 }
 function renderFinalResults(screen) {
   const teamRank = teamStandings(null);
   const winner = teamRank[0];
   return `<div class="center-stage" style="margin-top:10px"><div class="big-emoji">🎉</div><div class="eyebrow">That's a wrap!</div><h1>Well played,<br><span class="accent">LTPC Worship Team.</span></h1><p class="stage-copy">The scores are in. Give every team a round of applause — especially the ones who trusted their instincts under pressure.</p></div>
-    ${winner ? `<div class="winner-card"><div class="crown">👑</div><div class="eyebrow">Overall champions</div><h3>${esc(winner.team.name)}</h3><p>${Math.round(winner.points).toLocaleString()} ${currentMeta().teamScoring === 'total' ? 'team points' : 'average points per member'}</p></div>` : ''}
+    ${winner ? `<div class="winner-card"><div class="crown">👑</div>${renderTeamAvatar(winner.teamId, winner.team.name)}<div class="eyebrow">Overall champions</div><h3>${esc(winner.team.name)}</h3><p>${Math.round(winner.points).toLocaleString()} ${currentMeta().teamScoring === 'total' ? 'team points' : 'average points per member'}</p></div>` : ''}
     ${renderStandings(null, null)}`;
 }
 function renderHostScreen() {
@@ -718,11 +729,13 @@ async function joinRoom(form) {
   const pin = String(data.get('pin') || '').trim();
   const displayName = String(data.get('name') || '').trim();
   const teamId = String(data.get('teamId') || '');
+  const teamPhoto = String(data.get('teamPhotoData') || '');
   if (!displayName) throw new Error('Enter your name.');
+  if (!teamPhoto.startsWith('data:image/jpeg;base64,')) throw new Error('Take and confirm your team selfie before joining.');
   const [metaSnap, teamSnap] = await Promise.all([get(ref(db, `rooms/${pin}/meta`)), get(ref(db, `rooms/${pin}/teams/${teamId}`))]);
   if (!metaSnap.exists() || !teamSnap.exists()) throw new Error('That room or team could not be found.');
   if (metaSnap.val().phase === 'finished') throw new Error('This game has already finished.');
-  await set(ref(db, `rooms/${pin}/players/${currentUser.uid}`), { displayName, teamId, joinedAt: Date.now() });
+  await set(ref(db, `rooms/${pin}/players/${currentUser.uid}`), { displayName, teamId, teamPhoto, joinedAt: Date.now() });
   state.mode = 'player'; state.myAnswer = null; state.submitting = false;
   subscribeRoom(pin);
   history.replaceState({}, '', `${window.location.pathname}?join=${pin}`);
@@ -882,7 +895,7 @@ function clearEditor() {
   state.editorQuestionId = null; state.editorImage = ''; state.editorImageRemoved = false; renderEditor();
   document.getElementById('question-editor-form-wrap')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
-async function compressImage(file) {
+async function compressImage(file, maxWidth = 1400, quality = 0.78) {
   if (!file || !file.type.startsWith('image/')) throw new Error('Choose an image file.');
   let source;
   let width;
@@ -907,7 +920,6 @@ async function compressImage(file) {
     });
     source = imageElement; width = imageElement.naturalWidth; height = imageElement.naturalHeight;
   }
-  const maxWidth = 1400;
   const scale = Math.min(1, maxWidth / width);
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(width * scale));
@@ -916,7 +928,7 @@ async function compressImage(file) {
   if (!context) { cleanup(); throw new Error('Your browser could not prepare the image.'); }
   context.drawImage(source, 0, 0, canvas.width, canvas.height);
   cleanup();
-  return canvas.toDataURL('image/jpeg', 0.78);
+  return canvas.toDataURL('image/jpeg', quality);
 }
 function saveQuestion(form) {
   const data = new FormData(form);
@@ -1027,6 +1039,22 @@ appRoot.addEventListener('click', async event => {
   } catch (error) { toast(error.message || 'Action failed.'); }
 });
 appRoot.addEventListener('change', async event => {
+  if (event.target.id === 'team-selfie-file' && event.target.files?.[0]) {
+    try {
+      const photo = await compressImage(event.target.files[0], 520, 0.68);
+      const hidden = document.getElementById('team-photo-data');
+      const preview = document.getElementById('team-selfie-preview');
+      if (!hidden || !preview) throw new Error('The selfie preview could not be prepared. Please try again.');
+      hidden.value = photo;
+      preview.innerHTML = `<div class="team-selfie-preview"><img src="${esc(photo)}" alt="Team selfie preview"><span>Selfie ready — retake it anytime before joining.</span></div>`;
+      toast('Team selfie ready.');
+    } catch (error) {
+      event.target.value = '';
+      const hidden = document.getElementById('team-photo-data');
+      if (hidden) hidden.value = '';
+      toast(error.message || 'Could not prepare the team selfie.');
+    }
+  }
   if (event.target.id === 'player-pin') {
     try { await loadTeamsForJoin(event.target.value.trim()); toast('Teams loaded.'); }
     catch (error) { const select = document.getElementById('player-team'); if (select) select.innerHTML = '<option value="">Could not load teams</option>'; toast(error.message); }
