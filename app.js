@@ -42,6 +42,49 @@ function loadSettings() {
   } catch { settings = { ...DEFAULT_SETTINGS }; }
   applyAppearanceSettings();
 }
+function buildGlobalSettings() {
+  return {
+    settings: { ...settings },
+    categories: Object.fromEntries(categories().map(cat => [cat.id, {
+      name: cat.name, icon: cat.icon || '🧩', description: cat.description || '',
+      timeLimit: Number(cat.timeLimit || 10)
+    }])),
+    updatedAt: Date.now(),
+    updatedBy: currentUser?.uid || ''
+  };
+}
+function applyGlobalSettings(data) {
+  if (!data || typeof data !== 'object') return;
+  if (data.settings && typeof data.settings === 'object') {
+    settings = { ...DEFAULT_SETTINGS, ...data.settings };
+    saveLocalSettings();
+  }
+  if (data.categories && typeof data.categories === 'object') {
+    for (const cat of categories()) {
+      const saved = data.categories[cat.id];
+      if (!saved || typeof saved !== 'object') continue;
+      if (typeof saved.name === 'string' && saved.name.trim()) cat.name = saved.name;
+      if (typeof saved.icon === 'string') cat.icon = saved.icon;
+      if (typeof saved.description === 'string') cat.description = saved.description;
+      const limit = Number(saved.timeLimit);
+      if (Number.isFinite(limit) && limit >= 3 && limit <= 180) cat.timeLimit = limit;
+    }
+    if (questions) localStorage.setItem('ltpcTriviaQuestionBank', JSON.stringify(questions));
+  }
+}
+async function loadGlobalSettings() {
+  const snapshot = await get(ref(db, 'globalSettings'));
+  if (snapshot.exists()) {
+    applyGlobalSettings(snapshot.val());
+  } else if (isGlobalAdmin()) {
+    await set(ref(db, 'globalSettings'), buildGlobalSettings());
+    toast('Your current website settings have been published for all devices.');
+  }
+}
+async function saveGlobalSettings() {
+  if (!isGlobalAdmin()) throw new Error('Only the authorized administrator can change global website settings.');
+  await set(ref(db, 'globalSettings'), buildGlobalSettings());
+}
 function saveLocalSettings() {
   localStorage.setItem('ltpcTriviaSettings', JSON.stringify(settings));
   applyAppearanceSettings();
@@ -439,15 +482,16 @@ function renderScreen() {
 }
 function renderSettings() {
   appRoot.className = 'app-shell';
+  const isAdmin = isGlobalAdmin();
   const isHost = settingsReturnMode === 'host' && state.room?.meta?.hostUid === currentUser?.uid;
   const roomSettings = currentMeta().settings || {};
   const limits = roomSettings.categoryTimeLimits || {};
   const selectedScoring = isHost ? (currentMeta().teamScoring || settings.teamScoring) : settings.teamScoring;
   const categoryFields = categories().map(cat => { const fallback = DEFAULT_CATEGORY_PRESENTATION[cat.id] || { icon: '🧩', description: '' }; return `<section class="panel" style="padding:14px"><h3 style="margin:0 0 12px">${esc(cat.name)}</h3><div class="form-grid"><div class="field"><label for="category-icon-${esc(cat.id)}">Icon / emoji</label><input id="category-icon-${esc(cat.id)}" name="category-icon-${esc(cat.id)}" maxlength="12" value="${esc(cat.icon ?? fallback.icon)}" /></div><div class="field"><label for="category-name-${esc(cat.id)}">Category name</label><input id="category-name-${esc(cat.id)}" name="category-name-${esc(cat.id)}" maxlength="70" value="${esc(cat.name)}" required /></div><div class="field full"><label for="category-description-${esc(cat.id)}">Home card description</label><textarea id="category-description-${esc(cat.id)}" name="category-description-${esc(cat.id)}" rows="2" maxlength="180">${esc(cat.description ?? fallback.description)}</textarea></div><div class="field"><label for="time-${esc(cat.id)}">Timer (seconds)</label><input id="time-${esc(cat.id)}" name="time-${esc(cat.id)}" type="number" min="3" max="180" step="1" value="${Number(limits[cat.id] || cat.timeLimit || 10)}" required /></div></div></section>`; }).join('');
   appRoot.innerHTML = `${renderTopbar('<button class="btn ghost small-btn" data-action="settings-back">← Back</button>')}
-    <div class="page-head"><div><div class="eyebrow">Admin controls</div><h2>Website & game settings</h2><p>Keep the original defaults, or customize the home screen and category timers. Home-screen appearance is saved on this browser. When opened by the host, game settings are also saved to this room.</p></div><span class="pill">⚙ SETTINGS</span></div>
+    <div class="page-head"><div><div class="eyebrow">Admin controls</div><h2>Website & game settings</h2><p>Customize the home screen, category cards, and round timers. Global changes are saved to Firebase and synced to every device.</p></div><span class="pill">${isAdmin ? '🌐 GLOBAL ADMIN' : '⚙ SETTINGS'}</span></div>
     <form id="settings-form">
-      <section class="panel"><div class="panel-title"><div><h3>Home screen</h3><p>These changes affect this browser only, not every visitor's device.</p></div></div>
+      <section class="panel"><div class="panel-title"><div><h3>Home screen</h3><p>Website appearance and text shared across all devices.</p></div></div>
         <div class="form-grid">
           <div class="field full"><label for="settings-title">Website title</label><input id="settings-title" name="siteTitle" maxlength="60" value="${esc(settings.siteTitle)}" required /></div>
           <div class="field full"><label for="settings-subtitle">Brand subtitle</label><input id="settings-subtitle" name="siteSubtitle" maxlength="100" value="${esc(settings.siteSubtitle)}" /></div>
@@ -458,9 +502,10 @@ function renderSettings() {
           <div class="field full"><label><input type="checkbox" name="showFeatureCards" ${settings.showFeatureCards ? 'checked' : ''} /> Show category feature cards on the home screen</label></div>
         </div>
       </section>
-      <section class="panel"><div class="panel-title"><div><h3>Category cards & rounds</h3><p>Customize each category's name, icon, home-screen description, and timer. Changes are saved in this browser's question bank.</p></div></div><div style="display:grid;gap:12px">${categoryFields || '<p class="small muted">Load the question bank to configure categories.</p>'}</div></section>
-      <div class="form-actions"><button class="btn secondary" type="button" data-action="reset-settings">Restore original defaults</button><button class="btn" type="submit">Save settings</button></div>
-      ${isHost ? '<p class="small muted" style="margin-top:12px">Host mode detected: category timers and team scoring will also be saved to the current Firebase room.</p>' : '<p class="small muted" style="margin-top:12px">To change settings for an active game, open this page from the host console. Player devices cannot save room settings.</p>'}
+      <section class="panel"><div class="panel-title"><div><h3>Category cards & rounds</h3><p>Customize each category's name, icon, home-screen description, and default timer for every device.</p></div></div><div style="display:grid;gap:12px">${categoryFields || '<p class="small muted">Load the question bank to configure categories.</p>'}</div></section>
+      <div class="form-actions">${isAdmin ? '<button class="btn secondary" type="button" data-action="reset-settings">Restore original defaults</button><button class="btn" type="submit">Save global settings</button>' : '<span class="small muted">Global settings are read-only on this device. Contact the website administrator to request changes.</span>'}</div>
+      ${isAdmin ? '<p class="small muted" style="margin-top:12px">Administrator access confirmed. Saving publishes website settings and category configuration to Firebase for every visitor.</p>' : '<p class="small muted" style="margin-top:12px">You can view current settings, but only the authorized administrator can change shared website settings.</p>'}
+      ${isHost ? '<p class="small muted">Host mode detected: the current game will also receive the updated scoring and timer settings.</p>' : ''}
     </form>${renderFooter()}`;
 }
 
@@ -617,6 +662,7 @@ function subscribeRoom(pin) {
 }
 
 async function saveSettings(form) {
+  if (!isGlobalAdmin()) throw new Error('Only the authorized administrator can change global website settings.');
   const data = new FormData(form);
   settings = {
     ...settings,
@@ -641,7 +687,11 @@ async function saveSettings(form) {
     categoryTimeLimits[cat.id] = value;
   }
   saveLocalSettings();
-  persistQuestions();
+  localStorage.setItem('ltpcTriviaQuestionBank', JSON.stringify(questions));
+  await Promise.all([
+    set(ref(db, 'questionBank'), questions),
+    saveGlobalSettings()
+  ]);
   const isCurrentHost = settingsReturnMode === 'host' && state.room?.meta?.hostUid === currentUser?.uid && state.roomPin;
   if (isCurrentHost) {
     await update(ref(db, `rooms/${state.roomPin}/meta`), {
@@ -650,7 +700,7 @@ async function saveSettings(form) {
     });
   }
   renderSettings();
-  toast(isCurrentHost ? 'Settings saved on this browser and for the current game.' : 'Settings saved on this browser for future games.');
+  toast(isCurrentHost ? 'Global settings saved to Firebase and applied to the current game.' : 'Global settings saved to Firebase for all devices.');
 }
 
 async function loadQuestions() {
@@ -1022,14 +1072,16 @@ appRoot.addEventListener('click', async event => {
     else if (action === 'settings') { settingsReturnMode = state.mode; state.mode = 'settings'; renderSettings(); }
     else if (action === 'settings-back') { state.mode = settingsReturnMode || 'home'; render(); }
     else if (action === 'reset-settings') {
-      if (confirm('Restore the original website and game defaults?')) {
+      if (!isGlobalAdmin()) throw new Error('Only the authorized administrator can restore global defaults.');
+      if (confirm('Restore the original website and game defaults for every device?')) {
         settings = { ...DEFAULT_SETTINGS };
         categories().forEach(cat => { const fallback = DEFAULT_CATEGORY_PRESENTATION[cat.id] || { icon: '🧩', description: '' }; cat.name = ({ bible: 'Bible', general: 'General Knowledge', jmpm: 'History, General Knowledge & JMPM' }[cat.id] || cat.name); cat.icon = fallback.icon; cat.description = fallback.description; cat.timeLimit = ({ bible: 10, general: 10, jmpm: 15 }[cat.id] || 10); });
-        persistQuestions();
-        if (state.room?.meta) state.room.meta.settings = { categoryTimeLimits: {} };
         saveLocalSettings();
+        localStorage.setItem('ltpcTriviaQuestionBank', JSON.stringify(questions));
+        await Promise.all([set(ref(db, 'questionBank'), questions), saveGlobalSettings()]);
+        if (state.room?.meta) state.room.meta.settings = { categoryTimeLimits: {} };
         renderSettings();
-        toast('Original defaults restored on this browser. Save again to apply to the current room.');
+        toast('Original defaults restored and published to Firebase for all devices.');
       }
     }
     else if (action === 'show-join') { state.roomPin = ''; setMode('join'); }
@@ -1135,6 +1187,12 @@ async function init() {
     });
     currentUser = restoredUser || (await signInAnonymously(auth)).user;
     questions = await loadQuestions();
+    await loadGlobalSettings();
+    onValue(ref(db, 'globalSettings'), snapshot => {
+      if (!snapshot.exists()) return;
+      applyGlobalSettings(snapshot.val());
+      if (!['settings', 'editor'].includes(state.mode)) render();
+    }, error => console.error('Could not listen for global settings updates:', error));
     onValue(ref(db, 'questionBank'), snapshot => {
       if (!snapshot.exists()) return;
       const sharedBank = snapshot.val();
