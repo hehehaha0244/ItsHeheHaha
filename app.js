@@ -8,6 +8,7 @@ const RULES = [
   ['🚫', 'Thou shall not Google.'],
   ['❤️', 'Search your heart, not your phone.'],
   ['🎉', 'Enjoy, and God bless you!']
+  ['minimize talking']
 ];
 
 let auth = null;
