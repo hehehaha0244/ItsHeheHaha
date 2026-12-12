@@ -7,8 +7,8 @@ const TEAM_COLORS = ['#d5ff62', '#9a7cff', '#67d9e7', '#ff7d89', '#ffc86b', '#8e
 const RULES = [
   ['🚫', 'Thou shall not Google.'],
   ['❤️', 'Search your heart, not your phone.'],
-  ['🎉', 'Enjoy, and God bless you!']
-  ['minimize talking']
+  ['🎉', 'Enjoy, and God bless you!'],
+  ['🤫', 'Minimize talking.']
 ];
 
 let auth = null;
