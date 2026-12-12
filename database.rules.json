@@ -36,6 +36,14 @@
           }
         }
       }
+    },
+    "globalSettings": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.uid === 'OEiLJO5HSCaEyqgLiBU4yPcNnhK2'"
+    },
+    "questionBank": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.uid === 'OEiLJO5HSCaEyqgLiBU4yPcNnhK2'"
     }
   }
 }
