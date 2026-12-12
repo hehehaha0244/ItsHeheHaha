@@ -968,7 +968,7 @@ appRoot.addEventListener('submit', async event => {
     else if (form.id === 'join-form') {
       const pin = String(new FormData(form).get('pin') || '').trim();
       state.roomPin = pin; setMode('join'); await loadTeamsForJoin(pin);
-    } else if (form.id === 'question-form') saveQuestion(form);
+    } else if (form.getAttribute('id') === 'question-form') saveQuestion(form);
     else if (form.id === 'settings-form') await saveSettings(form);
   } catch (error) { toast(error.message || 'Something went wrong.'); }
 });
