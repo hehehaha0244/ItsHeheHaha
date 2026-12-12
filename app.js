@@ -27,6 +27,11 @@ const DEFAULT_SETTINGS = {
   teamScoring: 'average',
   showFeatureCards: true
 };
+const DEFAULT_CATEGORY_PRESENTATION = {
+  bible: { icon: '📖', description: '10 seconds per question. Trust what you know.' },
+  general: { icon: '🧠', description: '10 seconds. No time for a committee meeting.' },
+  jmpm: { icon: '⏳', description: "15 seconds. Add your church's inside knowledge." }
+};
 let settings = { ...DEFAULT_SETTINGS };
 let settingsReturnMode = 'home';
 function loadSettings() {
@@ -175,11 +180,7 @@ function renderHome() {
           <button class="btn" data-action="host-setup">🎤 Host a game</button>
           <button class="btn secondary" data-action="show-join">Join with PIN</button>
         </div>
-        ${settings.showFeatureCards ? `<div class="cards-3">
-          <div class="feature-card"><div class="feature-icon">📖</div><div><b>Bible</b><span>10 seconds per question. Trust what you know.</span></div></div>
-          <div class="feature-card"><div class="feature-icon">🧠</div><div><b>General Knowledge</b><span>10 seconds. No time for a committee meeting.</span></div></div>
-          <div class="feature-card"><div class="feature-icon">⏳</div><div><b>History, GK & JMPM</b><span>15 seconds. Add your church's inside knowledge.</span></div></div>
-        </div>` : ''}
+        ${settings.showFeatureCards ? `<div class="cards-3">${categories().map(cat => { const fallback = DEFAULT_CATEGORY_PRESENTATION[cat.id] || { icon: '🧩', description: '' }; return `<div class="feature-card"><div class="feature-icon">${esc(cat.icon ?? fallback.icon)}</div><div><b>${esc(cat.name)}</b><span>${esc(cat.description ?? fallback.description)}</span></div></div>`; }).join('')}</div>` : ''}
       </div>
       <div class="hero-visual"><div class="orbit"><div class="orbit-core">✦</div><div class="float-chip chip-a"><b>10s</b>Quick rounds</div><div class="float-chip chip-b"><b>ABCD</b>Choose wisely</div><div class="float-chip chip-c"><b>TEAM UP</b>Win together</div></div></div>
     </section>
@@ -216,9 +217,7 @@ function renderHostSetup() {
       </form>
     </div>
     <div class="panel"><h3>Your three rounds</h3><div class="category-list">
-      <div class="category-tile"><div>📖</div><b>Bible</b><small>10 seconds per question</small></div>
-      <div class="category-tile"><div>🧠</div><b>General Knowledge</b><small>10 seconds per question</small></div>
-      <div class="category-tile"><div>🏛️</div><b>History, General Knowledge & JMPM</b><small>15 seconds per question</small></div>
+      ${categories().map(cat => { const fallback = DEFAULT_CATEGORY_PRESENTATION[cat.id] || { icon: '🧩' }; return `<div class="category-tile"><div>${esc(cat.icon ?? fallback.icon)}</div><b>${esc(cat.name)}</b><small>${Number(cat.timeLimit || 10)} seconds per question</small></div>`; }).join('')}
     </div><p class="small" style="margin:13px 0 0">The third category includes sample history/general knowledge questions. Add your JMPM-specific questions in the editor so the quiz reflects your church accurately.</p></div>${renderFooter()}`;
 }
 function renderJoin() {
@@ -432,7 +431,7 @@ function renderSettings() {
   const roomSettings = currentMeta().settings || {};
   const limits = roomSettings.categoryTimeLimits || {};
   const selectedScoring = isHost ? (currentMeta().teamScoring || settings.teamScoring) : settings.teamScoring;
-  const categoryFields = categories().map(cat => `<div class="field"><label for="time-${esc(cat.id)}">${esc(cat.name)} timer (seconds)</label><input id="time-${esc(cat.id)}" name="time-${esc(cat.id)}" type="number" min="3" max="180" step="1" value="${Number(limits[cat.id] || cat.timeLimit || 10)}" required /></div>`).join('');
+  const categoryFields = categories().map(cat => { const fallback = DEFAULT_CATEGORY_PRESENTATION[cat.id] || { icon: '🧩', description: '' }; return `<section class="panel" style="padding:14px"><h3 style="margin:0 0 12px">${esc(cat.name)}</h3><div class="form-grid"><div class="field"><label for="category-icon-${esc(cat.id)}">Icon / emoji</label><input id="category-icon-${esc(cat.id)}" name="category-icon-${esc(cat.id)}" maxlength="12" value="${esc(cat.icon ?? fallback.icon)}" /></div><div class="field"><label for="category-name-${esc(cat.id)}">Category name</label><input id="category-name-${esc(cat.id)}" name="category-name-${esc(cat.id)}" maxlength="70" value="${esc(cat.name)}" required /></div><div class="field full"><label for="category-description-${esc(cat.id)}">Home card description</label><textarea id="category-description-${esc(cat.id)}" name="category-description-${esc(cat.id)}" rows="2" maxlength="180">${esc(cat.description ?? fallback.description)}</textarea></div><div class="field"><label for="time-${esc(cat.id)}">Timer (seconds)</label><input id="time-${esc(cat.id)}" name="time-${esc(cat.id)}" type="number" min="3" max="180" step="1" value="${Number(limits[cat.id] || cat.timeLimit || 10)}" required /></div></div></section>`; }).join('');
   appRoot.innerHTML = `${renderTopbar('<button class="btn ghost small-btn" data-action="settings-back">← Back</button>')}
     <div class="page-head"><div><div class="eyebrow">Admin controls</div><h2>Website & game settings</h2><p>Keep the original defaults, or customize the home screen and category timers. Home-screen appearance is saved on this browser. When opened by the host, game settings are also saved to this room.</p></div><span class="pill">⚙ SETTINGS</span></div>
     <form id="settings-form">
@@ -447,7 +446,7 @@ function renderSettings() {
           <div class="field full"><label><input type="checkbox" name="showFeatureCards" ${settings.showFeatureCards ? 'checked' : ''} /> Show category feature cards on the home screen</label></div>
         </div>
       </section>
-      <section class="panel"><div class="panel-title"><div><h3>Category timers</h3><p>Timer changes apply to the next question. The current question keeps its original deadline.</p></div></div><div class="form-grid">${categoryFields || '<p class="small muted">Load the question bank to configure category timers.</p>'}</div></section>
+      <section class="panel"><div class="panel-title"><div><h3>Category cards & rounds</h3><p>Customize each category's name, icon, home-screen description, and timer. Changes are saved in this browser's question bank.</p></div></div><div style="display:grid;gap:12px">${categoryFields || '<p class="small muted">Load the question bank to configure categories.</p>'}</div></section>
       <div class="form-actions"><button class="btn secondary" type="button" data-action="reset-settings">Restore original defaults</button><button class="btn" type="submit">Save settings</button></div>
       ${isHost ? '<p class="small muted" style="margin-top:12px">Host mode detected: category timers and team scoring will also be saved to the current Firebase room.</p>' : '<p class="small muted" style="margin-top:12px">To change settings for an active game, open this page from the host console. Player devices cannot save room settings.</p>'}
     </form>${renderFooter()}`;
@@ -621,6 +620,11 @@ async function saveSettings(form) {
   for (const cat of categories()) {
     const value = Number(data.get(`time-${cat.id}`));
     if (!Number.isFinite(value) || value < 3 || value > 180) throw new Error(`Set ${cat.name} timer between 3 and 180 seconds.`);
+    const name = String(data.get(`category-name-${cat.id}`) || '').trim();
+    if (!name) throw new Error(`Enter a name for ${cat.name}.`);
+    cat.name = name;
+    cat.icon = String(data.get(`category-icon-${cat.id}`) || '').trim() || '🧩';
+    cat.description = String(data.get(`category-description-${cat.id}`) || '').trim();
     cat.timeLimit = value;
     categoryTimeLimits[cat.id] = value;
   }
@@ -984,7 +988,8 @@ appRoot.addEventListener('click', async event => {
     else if (action === 'reset-settings') {
       if (confirm('Restore the original website and game defaults?')) {
         settings = { ...DEFAULT_SETTINGS };
-        categories().forEach(cat => { cat.timeLimit = ({ bible: 10, general: 10, jmpm: 15 }[cat.id] || 10); });
+        categories().forEach(cat => { const fallback = DEFAULT_CATEGORY_PRESENTATION[cat.id] || { icon: '🧩', description: '' }; cat.name = ({ bible: 'Bible', general: 'General Knowledge', jmpm: 'History, General Knowledge & JMPM' }[cat.id] || cat.name); cat.icon = fallback.icon; cat.description = fallback.description; cat.timeLimit = ({ bible: 10, general: 10, jmpm: 15 }[cat.id] || 10); });
+        persistQuestions();
         if (state.room?.meta) state.room.meta.settings = { categoryTimeLimits: {} };
         saveLocalSettings();
         renderSettings();
