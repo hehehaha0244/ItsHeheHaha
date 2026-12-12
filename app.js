@@ -1110,7 +1110,6 @@ async function init() {
       });
     });
     currentUser = restoredUser || (await signInAnonymously(auth)).user;
-    console.info('[LTPC ADMIN SETUP] Firebase UID:', currentUser.uid);
     questions = await loadQuestions();
     const params = new URLSearchParams(location.search);
     const screenPin = params.get('screen');
